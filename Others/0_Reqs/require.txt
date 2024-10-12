@@ -1,0 +1,4 @@
+see https://github.com/Rikorose/DeepFilterNet?tab=readme-ov-file
+
+scipy
+pydub
