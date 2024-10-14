@@ -42,7 +42,7 @@ from Code.Helper import b_plotter as h_plot
 
 
 # after having done the modifcaitosn the oringal audio files can be deleted
-b_delete_orig_vids = False
+b_delete_orig_vids = True
 
 # experince has shown that the denoised audio is quite good - thus, we can inshallah remove the orginal audio track completely from the final video outcome
 b_only_improved_audio = True
@@ -68,7 +68,7 @@ b_remux_2_mkv = None
 suc_info_coll = []
 
 # vid_fold = "/home/jav/Videos/3_Ct_Video"
-vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
+vid_fold = "/home/jav/Videos/3_Ct_Video/Eng"
 vid_fold = Path(vid_fold)
 
 if b_extract_audio:
