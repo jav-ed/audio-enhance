@@ -15,8 +15,7 @@ possible steps
 2.4) Peak Normalization: It adjusts the amplitude based on the highest peak in the audio. Scales the entire audio file so that the loudest point reaches the target level. It scales the entire audio file so that the loudest point reaches the target level
 
 """
-import Code.Mobile.mob_Main as mob 
-import Code.Reg_Videos.reg_Main as reg 
+import Code.Process.proc_Main as proc
 
 # videos recorded with mobile or obtained through net
 b_mobile = False
@@ -25,24 +24,17 @@ b_mobile = False
 b_delete_orig_vids = False
 
 
-
-
 # vid_fold = "/home/jav/Videos/3_Ct_Video"
 vid_fold = "/home/jav/Videos/3_Ct_Video/2_Material/5_Motion/0_Refs"
 # vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
 
     
 # ------------------------------ mobile version ------------------------------ #
-if b_mobile:
-    suc_info_coll = mob.run_mob(
-        vid_fold,
-        b_delete_orig_vids)
-    
-    
-else:
-    suc_info_coll = reg.run_reg(
-        vid_fold,
-        b_delete_orig_vids)
+
+suc_info_coll = proc.run_proc(
+    vid_fold,
+    b_delete_orig_vids,
+    b_mobile)
 
 # ---------------------------------------------------------------------------- #
 if all(suc_info_coll):

@@ -260,30 +260,20 @@ def is_variable_frame_rate(file_path: Path) -> bool:
     duration_ms = video_track.duration
     duration_s = int(duration_ms / 1000)
     
-    long_duration = 10 # min
-    long_duration_s = long_duration * 60
-    
     dur_5_min = 5 *60
-    
-    b_long_vid_10 = False
     b_long_vid_5 = False
     
     def format_duration(seconds):
         minutes, seconds = divmod(seconds, 60)
         return f"{minutes} minutes and {seconds} seconds"
-
-    if duration_s >= long_duration_s:
-        print(f"\nThe video: {file_path.name} is quite long: {format_duration(duration_s)}")
         
-        b_long_vid_10 = True
-        
-    elif duration_s >= dur_5_min:
+    if duration_s >= dur_5_min:
         print(f"\nThe video: {file_path.name} is longer than 5 min: {format_duration(duration_s)}")
         
         b_long_vid_5 = True
 
     
     if frame_rate_mode == 'VFR':
-        return True, b_long_vid_10, b_long_vid_5
+        return True, b_long_vid_5
     elif frame_rate_mode == "CFR":
-        return False, b_long_vid_10, b_long_vid_5
+        return False, b_long_vid_5
