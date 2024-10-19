@@ -2,3 +2,6 @@ see https://github.com/Rikorose/DeepFilterNet?tab=readme-ov-file
 
 scipy
 pydub
+
+# getting some video infromaiton - variable frame rate
+pymediainfo

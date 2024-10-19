@@ -12,6 +12,8 @@ import io
 import soundfile as sf
 from pathlib import Path
 
+from pymediainfo import MediaInfo
+
 # ---------------------------------------------------------------------------- #
 from Repos.DeepFilterNet.DeepFilterNet.df.enhance import enhance, init_df, load_audio, save_audio, resample
  
@@ -233,3 +235,48 @@ def add_enhanced_audio_to_video(
                 
             # print("done")
                 
+                
+                
+                
+# ============================================================================ #
+# ========================== is_variable_frame_rate ========================== #
+# ============================================================================ #
+def is_variable_frame_rate(file_path: Path) -> bool:
+
+    media_info = MediaInfo.parse(file_path)
+
+    # Find the video track
+    video_track = next((track for track in media_info.tracks if track.track_type == 'Video'), None)
+
+    if not video_track:
+        raise ValueError("No video track found in the file")
+
+    # Check for VFR indicators
+    frame_rate_mode = video_track.frame_rate_mode
+    frame_rate = video_track.frame_rate
+    frame_rate_original = video_track.original_frame_rate
+
+    # Get duration (in milliseconds)
+    duration_ms = video_track.duration
+    duration_s = int(duration_ms / 1000)
+    
+    long_duration = 10 # min
+    long_duration_s = long_duration * 60
+    
+    dur_5_min = 5 *60
+    
+    def format_duration(seconds):
+        minutes, seconds = divmod(seconds, 60)
+        return f"{minutes} minutes and {seconds} seconds"
+
+    if duration_s >= long_duration_s:
+        print(f"\nThe video: {file_path.name} is quite long: {format_duration(duration_s)}")
+        
+    elif duration_s >= dur_5_min:
+        print(f"\nThe video: {file_path.name} is longer than 5 min: {format_duration(duration_s)}")
+
+    
+    if frame_rate_mode == 'VFR':
+        return True
+    elif frame_rate_mode == "CFR":
+        return False
