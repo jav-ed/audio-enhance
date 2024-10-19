@@ -15,10 +15,8 @@ from pathlib import Path
 from pymediainfo import MediaInfo
 
 # ---------------------------------------------------------------------------- #
-from Repos.DeepFilterNet.DeepFilterNet.df.enhance import enhance, init_df, load_audio, save_audio, resample
+from Repos.DeepFilterNet.DeepFilterNet.df.enhance import enhance, resample
  
-from Repos.DeepFilterNet.DeepFilterNet.df.utils import download_file
-
 # ---------------------------------------------------------------------------- #
 from Code.Helper import a_Stereo as h_a
 # ---------------------------------------------------------------------------- #
