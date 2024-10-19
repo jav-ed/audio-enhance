@@ -92,7 +92,8 @@ def run_reg(vid_fold,
         # if current file is a video file with a supported video file extension
         if meth.is_video_file(video_file, video_extensions):
             
-            multi_frame_Rate = meth.is_variable_frame_rate(video_file)
+            # wheter multiframe, and video longer than 10 and 5 min
+            multi_frame_Rate, b_long_vid_10, b_long_vid_5 = meth.is_variable_frame_rate(video_file)
             
             # when the framerate is variable - case for samsung smartphoen recording, use mkv container
             b_remux_2_mkv = True if multi_frame_Rate else False
@@ -167,7 +168,11 @@ def run_reg(vid_fold,
             # make sure scipy format data is given
             after_noise_scipy = h_a.get_data_scipy_format(after_noise)
             
-            final_data = m_filters.apply_audio_filters(sample_rate, after_noise_scipy)
+            final_data = m_filters.apply_audio_filters(
+                sample_rate, 
+                after_noise_scipy,
+                b_long_vid_10, 
+                b_long_vid_5)
             # --------------------------- end filtering -------------------------- #
             
             if b_remux_2_mkv:

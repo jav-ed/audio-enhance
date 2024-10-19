@@ -217,7 +217,7 @@ def add_enhanced_audio_to_video(
 
             # Check for errors
             if process.returncode == 0:
-                print("Video and audio have been successfully merged into:", output_video_path)
+                print("\nVideo and audio have been successfully merged into:", output_video_path)
                 return True
             else:
                 print("Failed to merge video and audio. FFmpeg error:", stderr.decode())
@@ -265,6 +265,9 @@ def is_variable_frame_rate(file_path: Path) -> bool:
     
     dur_5_min = 5 *60
     
+    b_long_vid_10 = False
+    b_long_vid_5 = False
+    
     def format_duration(seconds):
         minutes, seconds = divmod(seconds, 60)
         return f"{minutes} minutes and {seconds} seconds"
@@ -272,11 +275,15 @@ def is_variable_frame_rate(file_path: Path) -> bool:
     if duration_s >= long_duration_s:
         print(f"\nThe video: {file_path.name} is quite long: {format_duration(duration_s)}")
         
+        b_long_vid_10 = True
+        
     elif duration_s >= dur_5_min:
         print(f"\nThe video: {file_path.name} is longer than 5 min: {format_duration(duration_s)}")
+        
+        b_long_vid_5 = True
 
     
     if frame_rate_mode == 'VFR':
-        return True
+        return True, b_long_vid_10, b_long_vid_5
     elif frame_rate_mode == "CFR":
-        return False
+        return False, b_long_vid_10, b_long_vid_5

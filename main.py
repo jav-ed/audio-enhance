@@ -28,8 +28,8 @@ b_delete_orig_vids = False
 
 
 # vid_fold = "/home/jav/Videos/3_Ct_Video"
-# vid_fold = "/home/jav/Videos/3_Ct_Video/2_Material/5_Motion/0_Refs"
-vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
+vid_fold = "/home/jav/Videos/3_Ct_Video/2_Material/5_Motion/0_Refs"
+# vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
 
     
 # ------------------------------ mobile version ------------------------------ #
