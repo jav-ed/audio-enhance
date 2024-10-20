@@ -18,14 +18,14 @@ possible steps
 import Code.Process.proc_Main as proc
 
 # videos recorded with mobile or obtained through net
-b_mobile = False
+b_mobile = True
 
 # after having done the modifcaitosn the oringal audio files can be deleted
-b_delete_orig_vids = False
+b_delete_orig_vids = True
 
 
 # vid_fold = "/home/jav/Videos/3_Ct_Video"
-vid_fold = "/home/jav/Videos/3_Ct_Video/2_Material/5_Motion/0_Refs"
+vid_fold = "/home/jav/Videos/3_Ct_Video/7_DE"
 # vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
 
     

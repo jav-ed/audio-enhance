@@ -65,6 +65,11 @@ def run_proc(vid_fold,
     # get some data
     video_extensions = h_data.video_extensions
     
+    # if denoise is active, the denoising model should be loaded only once
+    if b_denoise:
+        # Load default audio denoising model (deepfilternet)
+        model, df_state, _ = init_df()
+    
     # Iterate through all files in the directory and filter for video files
     # iterdir remains at the given level of the path -> not entering any subfolders, but if folders are in the current level, they are found
     for video_file in vid_fold.iterdir():
@@ -111,9 +116,6 @@ def run_proc(vid_fold,
                 b_compare_mono_stereo )
             # --------------------------- denoising -------------------------- #
             if b_denoise:
-                
-                # Load default audio denoising model (deepfilternet)
-                model, df_state, _ = init_df()
                 
                 # removed noise audio in torch format
                 # torch format: (channels, samples)
