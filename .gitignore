@@ -3,9 +3,21 @@
 *.mp3
 *.wav
 
-# python pyc
-*.pyc
+# Python environments, bytecode, packaging, and tool caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.pyright/
 
 .vscode
 
 Repos/
+Data/
+
+# throwaway agent outputs
+Scratch/

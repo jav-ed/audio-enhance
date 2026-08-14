@@ -1,44 +1,16 @@
-"""
-modifiying the audio of videos. there are two different approached. one for mobile and for videos that are obtianed through other sources.
+"""Compatibility entrypoint for running the CLI without installing it."""
 
-the difference is inshallah that mobile audios are denoised before the other main effects are applied to them.
-
-mobile and net recordings are both bein converted to mono
-
-possible steps
-1) Denoise audio with DeepFilterNet
-2) Apply some filters
-
-2.1) Highpass filter: all freqs below 80HZ are supposed to be removed with the chebychev II filter
-2.2) Compression: Get the deviation between higher and lower volume reduced, that is, try to get the volume be more constant across the speech
-2.3) Limiter: if any recording signal meets a certrain threshold (-1db), it will be reduced (negative gain), such that it will effective have the amplitude of -1db
-2.4) Peak Normalization: It adjusts the amplitude based on the highest peak in the audio. Scales the entire audio file so that the loudest point reaches the target level. It scales the entire audio file so that the loudest point reaches the target level
-
-"""
-import Code.Process.proc_Main as proc
-
-# videos recorded with mobile or obtained through net
-b_mobile = True
-
-# after having done the modifcaitosn the oringal audio files can be deleted
-b_delete_orig_vids = True
+from pathlib import Path
+import sys
 
 
-# vid_fold = "/home/jav/Videos/3_Ct_Video"
-vid_fold = "/home/jav/Videos/3_Ct_Video/7_DE"
-# vid_fold = "/home/jav/Videos/3_Ct_Video/Testing"
+# The installed `audio-enhance` command resolves the package normally. This
+# compatibility path exists only for `python main.py` during migration.
+source_dir = Path(__file__).resolve().parent / "src"
+sys.path.insert(0, str(source_dir))
 
-    
-# ------------------------------ mobile version ------------------------------ #
+from audio_enhancement.cli import main  # noqa: E402
 
-suc_info_coll = proc.run_proc(
-    vid_fold,
-    b_delete_orig_vids,
-    b_mobile)
 
-# ---------------------------------------------------------------------------- #
-if all(suc_info_coll):
-    print("\n\n\nalhamdulillah, everything went fine")
-    
-else:
-    print("\n\n\nastagfirullah, something went wrong")
+if __name__ == "__main__":
+    raise SystemExit(main())

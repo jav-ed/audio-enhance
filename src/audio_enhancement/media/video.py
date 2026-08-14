@@ -1,0 +1,247 @@
+"""Video audio extraction, metadata validation, and FFmpeg remuxing."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from typing import Any
+
+import numpy as np
+
+from audio_enhancement.errors import EnhancementError
+from audio_enhancement.media.audio import AudioBuffer
+
+
+@dataclass(frozen=True, slots=True)
+class VideoContext:
+    source_path: Path
+    audio_codec: str
+    sample_rate: int
+    frame_rate_mode: str
+
+    @property
+    def output_suffix(self) -> str:
+        return ".mkv" if self.frame_rate_mode == "VFR" else self.source_path.suffix.lower()
+
+
+def probe_video(path: Path) -> VideoContext:
+    _require_command("ffprobe")
+    _require_command("mediainfo")
+
+    probe = _run_json_command(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_type,codec_name,sample_rate",
+            "-of",
+            "json",
+            str(path),
+        ],
+        purpose=f"probing streams in '{path}'",
+    )
+    streams = probe.get("streams")
+    if not isinstance(streams, list):
+        raise EnhancementError(f"ffprobe returned no stream list for '{path}'.")
+
+    video_stream = next(
+        (stream for stream in streams if stream.get("codec_type") == "video"),
+        None,
+    )
+    audio_stream = next(
+        (stream for stream in streams if stream.get("codec_type") == "audio"),
+        None,
+    )
+    if video_stream is None:
+        raise EnhancementError(f"No video stream found in '{path}'.")
+    if audio_stream is None:
+        raise EnhancementError(f"No audio stream found in '{path}'.")
+
+    codec = audio_stream.get("codec_name")
+    raw_sample_rate = audio_stream.get("sample_rate")
+    if not isinstance(codec, str) or not codec:
+        raise EnhancementError(f"Audio codec is missing from ffprobe output for '{path}'.")
+    try:
+        sample_rate = int(raw_sample_rate)
+    except (TypeError, ValueError) as error:
+        raise EnhancementError(
+            f"Audio sample rate is missing or malformed for '{path}': {raw_sample_rate!r}."
+        ) from error
+    if sample_rate <= 0:
+        raise EnhancementError(f"Audio sample rate must be positive for '{path}': {sample_rate}.")
+
+    frame_rate_mode = _read_frame_rate_mode(path)
+    return VideoContext(path, codec, sample_rate, frame_rate_mode)
+
+
+def read_video_audio(context: VideoContext) -> AudioBuffer:
+    _require_command("ffmpeg")
+    command = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-i",
+        str(context.source_path),
+        "-map",
+        "0:a:0",
+        "-f",
+        "f32le",
+        "-ac",
+        "1",
+        "-ar",
+        str(context.sample_rate),
+        "pipe:1",
+    ]
+    result = subprocess.run(command, capture_output=True, check=False)
+    if result.returncode != 0:
+        details = result.stderr.decode(errors="replace").strip()
+        raise EnhancementError(
+            f"FFmpeg could not extract audio from '{context.source_path}': {details}"
+        )
+    if not result.stdout:
+        raise EnhancementError(f"FFmpeg extracted no audio samples from '{context.source_path}'.")
+    if len(result.stdout) % np.dtype("<f4").itemsize != 0:
+        raise EnhancementError(
+            f"FFmpeg returned malformed float32 audio for '{context.source_path}': "
+            f"{len(result.stdout)} bytes."
+        )
+
+    # FFmpeg owns codec/channel decoding. The shared pipeline receives the same
+    # normalized mono float contract as WAV input and remains media-independent.
+    samples = np.frombuffer(result.stdout, dtype="<f4").copy()
+    return AudioBuffer(np.ascontiguousarray(samples, dtype=np.float32), context.sample_rate)
+
+
+def write_video(path: Path, context: VideoContext, audio: AudioBuffer) -> None:
+    _require_command("ffmpeg")
+    if audio.samples.ndim != 1:
+        raise EnhancementError(
+            f"Enhanced video audio must be mono, got shape {audio.samples.shape}."
+        )
+    if path.suffix.lower() != context.output_suffix:
+        raise EnhancementError(
+            f"Video output suffix must be '{context.output_suffix}' for '{context.source_path}', "
+            f"got '{path.suffix}'."
+        )
+    if path.exists():
+        raise EnhancementError(
+            f"Refusing to overwrite existing output '{path}'. Choose another output directory."
+        )
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        dir=path.parent,
+        prefix=f".{path.stem}.",
+        suffix=path.suffix,
+        delete=False,
+    )
+    temporary_path = Path(handle.name)
+    handle.close()
+    temporary_path.unlink()
+
+    command = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-i",
+        str(context.source_path),
+        "-f",
+        "f32le",
+        "-ar",
+        str(audio.sample_rate),
+        "-ac",
+        "1",
+        "-i",
+        "pipe:0",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map_metadata",
+        "0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        context.audio_codec,
+        "-ac",
+        "1",
+        "-channel_layout",
+        "mono",
+        "-metadata:s:a:0",
+        "title=Enhanced Audio",
+        str(temporary_path),
+    ]
+    result = subprocess.run(
+        command,
+        input=audio.samples.astype("<f4", copy=False).tobytes(),
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        temporary_path.unlink(missing_ok=True)
+        details = result.stderr.decode(errors="replace").strip()
+        raise EnhancementError(
+            f"FFmpeg could not write enhanced video '{path}': {details}"
+        )
+
+    try:
+        # The source is eligible for deletion only after this atomic promotion.
+        os.replace(temporary_path, path)
+    except OSError as error:
+        temporary_path.unlink(missing_ok=True)
+        raise EnhancementError(f"Could not finalize enhanced video '{path}': {error}") from error
+
+
+def _read_frame_rate_mode(path: Path) -> str:
+    metadata = _run_json_command(
+        ["mediainfo", "--Output=JSON", str(path)],
+        purpose=f"reading frame-rate mode from '{path}'",
+    )
+    media = metadata.get("media")
+    tracks = media.get("track") if isinstance(media, dict) else None
+    if not isinstance(tracks, list):
+        raise EnhancementError(f"MediaInfo returned no track list for '{path}'.")
+
+    video_track = next((track for track in tracks if track.get("@type") == "Video"), None)
+    if video_track is None:
+        raise EnhancementError(f"MediaInfo returned no video track for '{path}'.")
+
+    mode = video_track.get("FrameRate_Mode")
+    if mode not in {"CFR", "VFR"}:
+        raise EnhancementError(
+            f"Unsupported or missing frame-rate mode for '{path}': {mode!r}. "
+            "Expected MediaInfo to report CFR or VFR."
+        )
+    return str(mode)
+
+
+def _run_json_command(command: list[str], purpose: str) -> dict[str, Any]:
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise EnhancementError(
+            f"Command failed while {purpose}: {result.stderr.strip()}"
+        )
+
+    try:
+        parsed = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise EnhancementError(
+            f"Command returned malformed JSON while {purpose}: {error}"
+        ) from error
+    if not isinstance(parsed, dict):
+        raise EnhancementError(f"Command returned non-object JSON while {purpose}.")
+    return parsed
+
+
+def _require_command(command: str) -> None:
+    if shutil.which(command) is None:
+        raise EnhancementError(
+            f"Required system command '{command}' was not found on PATH. "
+            "Install FFmpeg and MediaInfo before processing videos."
+        )
