@@ -27,7 +27,7 @@ fnox reencrypt -p age               # re-encrypt all (required after adding/remo
 
 > Fnox walks up the directory tree — run from anywhere inside the repo.
 >
-> The shared g12 installation is verified with Fnox 1.31.1. The older 1.12.1 binary does not provide `fnox reencrypt`; check `fnox --version` if that command is missing.
+> The shared g12 installation is verified with Fnox 1.33.1.
 
 ## Selecting a config file
 
@@ -45,17 +45,12 @@ Prefer an explicit config path in services and scripts. This prevents Fnox from 
 
 **Known gotcha:** passing `--description` alongside stdin silently drops the value — fnox writes the entry without encrypting anything. Verified 2026-05-08. Do not combine `--description` with stdin. Add context as a comment in the file instead (comments survive fnox writes — see below).
 
-## This server (g12): no shell hooks
+## This server (g12)
 
-Shell auto-loading on `cd` is not active. Use explicit exec or the mise bridge:
+Use explicit execution:
 
 ```bash
-# Option A — explicit prefix
 fnox exec -- my-command
-
-# Option B — mise bridge (add to mise.toml)
-# [env]
-# _script = "fnox export"
 ```
 
 ## Comments — mandatory, not optional

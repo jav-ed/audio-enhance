@@ -51,41 +51,7 @@ second_code
 
 ## File and Folder Structure
 
-The file tree is part of the codebase's interface. A clear tree lets developers understand the system, locate behavior quickly, and extend it without searching through unrelated files.
-
-Organize primarily by **feature**, not by technical type. Each feature folder should expose one clear entry file, with narrowly focused supporting files beside it. You should be able to read the entry file to understand what the feature does, then follow its imports for implementation details.
-
-Every path segment must add useful information. A child name must not repeat context already supplied by its parent folder.
-
-```text
-Profile/
-  Editor.tsx             ← feature entry
-  validation.ts          ← supporting file
-  helpers.ts             ← supporting file
-  types.ts               ← supporting file
-
-Imgs/
-  hero.webp
-  optimization_Guide.md
-```
-
-Do not write redundant paths such as:
-
-```text
-Imgs/
-  Img_Hero.webp
-  Img_File_New.md
-```
-
-The `Imgs/` parent already provides the image context. Repeating `Img` makes the tree noisier without adding meaning.
-
-- Name files according to their local responsibility, not their entire ancestry.
-- A folder should represent one cohesive domain, feature, or meaningful subdivision.
-- One file has one clear purpose. If a file owns two distinct responsibilities, split it.
-- Split a feature into a subfolder when its supporting files become difficult to scan. Keep every file within the 300-line code limit and preserve its comments.
-- Do not create layers or folders that contain only one trivial forwarding file.
-- Shared or cross-cutting code gets its own clearly named folder, such as `shared/`, `utils/`, or `core/`.
-- A dedicated `helpers` file may contain small functions that do not clearly belong elsewhere within the feature. Do not create a separate folder for every small helper.
+Group related work by purpose so developers can easily find and understand it. For more, read the [file-tree optimization skill](../file-tree-optimization/SKILL.md): grouping rules, ownership, naming, inspection commands, and verified refactoring.
 
 ## Naming Conventions
 
