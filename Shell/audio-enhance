@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+# Resolve the installed symlink without changing the caller's working directory.
+launcher_path=$(readlink -f -- "$0")
+project_dir=$(dirname -- "$(dirname -- "$launcher_path")")
+
+if [ ! -f "$project_dir/pyproject.toml" ] || [ ! -f "$project_dir/uv.lock" ]; then
+    printf 'audio-enhance: expected pyproject.toml and uv.lock in %s. Keep this launcher in the repository Shell directory.\n' "$project_dir" >&2
+    exit 1
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+    printf 'audio-enhance: uv is missing from PATH. Install uv before running this command.\n' >&2
+    exit 127
+fi
+
+# --project selects the environment; relative input/output paths still use $PWD.
+exec uv run --project "$project_dir" --locked --extra denoise audio-enhance "$@"

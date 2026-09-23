@@ -1,10 +1,10 @@
 # Architecture: Audio Enhancement Pipeline
 
-The installed CLI exposes explicit audio and video commands. Both commands discover and preflight a complete batch before loading DeepFilterNet or writing output, then process one file at a time through the same mono float32 pipeline.
+The installed CLI detects the media type for a single file and requires explicit audio or video commands for directories. Both media paths discover and preflight a complete batch before loading DeepFilterNet or writing output, then process one file at a time through the same mono float32 pipeline.
 
 ## Command and batch flow
 
-1. `src/audio_enhancement/cli.py` requires the `audio` or `video` subcommand, an input file or directory, and exactly one of `--denoise` or `--no-denoise`.
+1. `src/audio_enhancement/cli.py` accepts a single file with its mode inferred from a supported extension, or an explicit `audio` / `video` subcommand with a file or directory. Exactly one of `--denoise` or `--no-denoise` remains required. A directory without a mode fails before batch processing.
 2. `src/audio_enhancement/media/discovery.py` validates the input and scans only immediate directory children. Audio accepts `.wav`; video accepts `.avi`, `.flv`, `.mkv`, `.mov`, `.mp4`, and `.wmv`.
 3. `src/audio_enhancement/batch.py` resolves outputs under `1_Edit/` by default and rejects source collisions, duplicate targets, and existing output files before processing starts.
 4. One `EnhancementPipeline` is created for the batch. When denoising is enabled, one DeepFilterNet model is loaded and reused for every file.

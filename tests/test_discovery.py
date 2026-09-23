@@ -3,10 +3,23 @@ import tempfile
 import unittest
 
 from audio_enhancement.errors import EnhancementError
-from audio_enhancement.media.discovery import AUDIO_EXTENSIONS, discover_files
+from audio_enhancement.media.discovery import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, discover_files
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_video_folder_excludes_audio_and_nested_videos(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            for name in ("a.MP4", "b.mov", "voice.wav", "notes.txt"):
+                (root / name).touch()
+            nested = root / "Nested"
+            nested.mkdir()
+            (nested / "hidden.mp4").touch()
+
+            files = discover_files(root, VIDEO_EXTENSIONS)
+
+            self.assertEqual([path.name for path in files], ["a.MP4", "b.mov"])
+
     def test_discovers_only_immediate_supported_files(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
             input_dir = Path(temporary_dir)
