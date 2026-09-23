@@ -1,13 +1,31 @@
 """Strict file discovery and output-path preflight."""
 
 from pathlib import Path
-from typing import Collection
+from typing import Collection, Literal
 
 from audio_enhancement.errors import EnhancementError
 
 
 AUDIO_EXTENSIONS = frozenset({".wav"})
 VIDEO_EXTENSIONS = frozenset({".avi", ".flv", ".mkv", ".mov", ".mp4", ".wmv"})
+
+
+def detect_file_media_type(input_path: Path) -> Literal["audio", "video"]:
+    resolved_input = input_path.expanduser().resolve()
+    if resolved_input.is_dir():
+        raise EnhancementError(
+            f"Directory input requires an explicit media type: '{resolved_input}'. "
+            "Use 'audio-enhance audio DIRECTORY' for WAV files or "
+            "'audio-enhance video DIRECTORY' for videos, with --denoise or --no-denoise. "
+            "Subdirectories are not scanned."
+        )
+    if not resolved_input.is_file():
+        raise EnhancementError(
+            f"Single-file mode requires an existing file: '{resolved_input}'."
+        )
+
+    _require_supported_extension(resolved_input, AUDIO_EXTENSIONS | VIDEO_EXTENSIONS)
+    return "audio" if resolved_input.suffix.lower() in AUDIO_EXTENSIONS else "video"
 
 
 def discover_files(input_path: Path, extensions: Collection[str]) -> list[Path]:

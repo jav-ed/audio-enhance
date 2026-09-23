@@ -1,4 +1,7 @@
+from contextlib import redirect_stderr
+import io
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +11,53 @@ from audio_enhancement.errors import EnhancementError
 
 
 class CliTests(unittest.TestCase):
+    @patch("audio_enhancement.cli.run_video_batch", return_value=[])
+    @patch("audio_enhancement.cli.run_audio_batch", return_value=[])
+    def test_single_file_extension_selects_correct_pipeline(self, audio_batch, video_batch) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            for name, selected, other in (
+                ("voice.WAV", audio_batch, video_batch),
+                ("video clip.MP4", video_batch, audio_batch),
+            ):
+                with self.subTest(name=name):
+                    source = Path(temporary_dir) / name
+                    source.touch()
+                    audio_batch.reset_mock()
+                    video_batch.reset_mock()
+
+                    exit_code = main([str(source), "--no-denoise", "--output", "./Edited"])
+
+                    self.assertEqual(exit_code, 0)
+                    self.assertEqual(selected.call_args.args[0], source)
+                    self.assertEqual(selected.call_args.args[1].output_dir, Path("Edited"))
+                    self.assertFalse(selected.call_args.args[1].denoise)
+                    other.assert_not_called()
+
+    @patch("audio_enhancement.cli.run_video_batch")
+    @patch("audio_enhancement.cli.run_audio_batch")
+    def test_inferred_mode_rejects_directory_missing_and_unsupported_inputs(
+        self, audio_batch, video_batch
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            unsupported = root / "voice.mp3"
+            unsupported.touch()
+            for source, message in (
+                (root, "Directory input requires an explicit media type"),
+                (root / "missing.mp4", "Single-file mode requires an existing file"),
+                (unsupported, "Unsupported input extension"),
+            ):
+                with self.subTest(source=source), redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(main([str(source), "--no-denoise"]), 1)
+                    self.assertIn(message, errors.getvalue())
+            audio_batch.assert_not_called()
+            video_batch.assert_not_called()
+
+    def test_single_file_still_requires_denoise_choice(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            main(["./video.mp4"])
+        self.assertEqual(raised.exception.code, 2)
+
     def test_requires_explicit_denoise_choice(self) -> None:
         parser = build_parser()
 

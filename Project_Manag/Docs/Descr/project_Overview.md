@@ -6,10 +6,11 @@ Audio Enhancement improves speech in standalone WAV recordings and existing vide
 
 | Command | Input | Output |
 |---|---|---|
+| `audio-enhance FILE` | Exactly one supported WAV or video file | Output selected by the input extension |
 | `audio-enhance audio` | One WAV or immediate WAV files in a directory | Mono 32-bit float WAV files |
 | `audio-enhance video` | One supported video or immediate videos in a directory | Copied video stream plus enhanced mono audio |
 
-Both commands require an explicit denoise choice. Outputs go to an adjacent `1_Edit/` directory unless `--output` supplies another location.
+All forms require an explicit denoise choice. Directories require `audio` or `video`; unrelated files and subdirectories are skipped. Outputs go to an adjacent `1_Edit/` directory unless `--output` supplies another location.
 
 ## Primary scope
 

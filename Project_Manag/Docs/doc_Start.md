@@ -13,9 +13,9 @@ Entry points:
 
 ## Docs
 
-- [CLI architecture, shared pipeline, and media adapters](Architecture/linker_Architecture.md): how explicit audio and video commands converge on one normalized signal-processing core, including module ownership and output flow.
+- [CLI architecture, shared pipeline, and media adapters](Architecture/linker_Architecture.md): how single-file detection and explicit audio/video batches converge on one normalized signal-processing core, including module ownership and output flow.
 - [Project scope and supported media](Descr/project_Overview.md): supported WAV and video inputs, batch boundaries, output formats, and the separation between production code and historical experiments.
-- [Processing, safety, and tooling decisions](Decisions/processing_Policy.md): the implemented policies for explicit media type, denoising choice, mono output, collision prevention, CPU execution, uv, and source deletion.
+- [Processing, safety, and tooling decisions](Decisions/processing_Policy.md): the implemented policies for single-file detection, explicit folder media type, denoising choice, mono output, collision prevention, CPU execution, uv, and source deletion.
 - [uv setup and command usage](Setup/linker_Setup.md): Python 3.12 environment creation, optional DeepFilterNet installation, video system tools, Audacity export requirements, and exact CLI commands.
 - [External research area](Research/linker_Research.md): owner for lightweight external findings; no research notes are currently recorded.
 - [Active risks and follow-ups](../Live_Working/open_Issues.md): remaining real-video validation, performance measurement, compatibility-wrapper cleanup, and experiment isolation.

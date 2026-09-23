@@ -4,7 +4,7 @@ This file records the implemented contracts that should remain stable across aud
 
 ## Explicit operator intent
 
-- Media type is selected with the `audio` or `video` subcommand. The CLI does not guess from a mixed directory.
+- A single file can omit the media type; its supported extension selects audio or video processing. Directories require the `audio` or `video` subcommand, which also remains valid for a single file. The CLI does not guess from a mixed directory.
 - Denoising is an explicit required choice: `--denoise` or `--no-denoise`.
 - Audio input is WAV-only. Lossy MP3 input is intentionally unsupported for the processing master path.
 - File discovery is non-recursive.

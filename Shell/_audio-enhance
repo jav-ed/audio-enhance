@@ -1,0 +1,35 @@
+#compdef audio-enhance
+
+# Keep commands and flags aligned with src/audio_enhancement/cli.py.
+local curcontext="$curcontext" state state_descr line
+local -A opt_args
+local -a commands options
+
+options=(
+  '(* : -)'{-h,--help}'[Show help and exit]' \
+  '(--no-denoise)--denoise[Also reduce background noise with DeepFilterNet]' \
+  '(--denoise)--no-denoise[Skip noise removal; keep all other audio processing]' \
+  '--output=[Choose the output directory]:output directory:_files -/' \
+  '--delete-source[Delete the source after its output is finalized]'
+)
+
+if [[ "$words[2]" == (audio|video) ]] && (( CURRENT > 2 )); then
+  words=("${(@)words[2,-1]}")
+  (( CURRENT-- ))
+  _arguments $options '1:input file or directory:_files'
+  return
+fi
+
+_arguments -C $options '1:input file or media type:->input' && return 0
+if [[ "$state" == input ]]; then
+  local ret=1
+  if (( CURRENT == 2 )); then
+    commands=(
+      'audio:Enhance a WAV file or directory of WAV recordings'
+      'video:Enhance audio in a video file or directory of videos'
+    )
+    _describe 'media type' commands && ret=0
+  fi
+  _files && ret=0
+  return ret
+fi
