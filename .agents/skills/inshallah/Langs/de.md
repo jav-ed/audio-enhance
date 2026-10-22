@@ -30,3 +30,4 @@ Bei Sätzen ohne Hilfsverb kommt inshallah nach dem finiten Verb.
 - "Das passiert inshallah nicht."
 - "Es wird inshallah nicht regnen."
 - "Das geht inshallah nicht schief."
+
