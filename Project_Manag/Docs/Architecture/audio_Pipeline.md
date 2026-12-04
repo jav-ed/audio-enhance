@@ -55,7 +55,8 @@ WAV integer samples are normalized explicitly. Float input above 0 dBFS (float W
 | `filters.py` | High-pass, compression, limiting, and peak normalization: the default chain. |
 | `soundcraft.py` | Experimental secondary chain, opt-in only (`--filter-backend soundcraft`); shells out to `soundcraft-cli`. Still under evaluation, see `Project_Manag/Docs/Investigation/`. |
 | `experimental/` | Six individually toggleable stages (corrective/presence/air EQ, de-esser, gentle compressor, LUFS normalize) layered onto `filters.py`'s building blocks. Not wired into the CLI yet; see `Project_Manag/Docs/Investigation/experimental_Python_Chain.md`. `soundcraft_chain.py` renders the same six stages through soundcraft-cli's plugins instead, for a one-off engine comparison only. |
-| `media/audio.py` | Normalized buffer contract plus WAV reading and atomic writing. |
+| `analysis/` | Measurement only, never processing: `audio-enhance analyze` and the goal checks. See [analysis.md](analysis.md). |
+| `media/audio.py` | Normalized buffer contract plus WAV reading (fitted for processing, or level-preserving for analysis) and atomic writing. |
 | `media/video.py` | Video probing, audio extraction, and atomic FFmpeg remuxing. |
 | `media/discovery.py` | Supported extensions, non-recursive discovery, and output collision checks. |
 | `Experiments/` | Historical metadata, resampling, plotting, and notebook work outside production imports. |

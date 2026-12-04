@@ -51,7 +51,7 @@ autoload -Uz _audio-enhance
 compdef _audio-enhance audio-enhance
 ```
 
-Tab completes a single-file path or `audio` / `video`, then flags and input paths. `--output` completes directories; selecting `--denoise` or `--no-denoise` excludes the opposite flag from suggestions. Keep the completion function aligned when changing CLI options.
+Tab completes a single-file path or `audio` / `video` / `analyze`, then flags and input paths; after `analyze` it offers its own flags and several files. `--output` completes directories; selecting `--denoise` or `--no-denoise` excludes the opposite flag from suggestions. Keep the completion function aligned when changing CLI options.
 
 For example, from the directory containing a recording:
 
@@ -95,6 +95,14 @@ uv run --extra denoise audio-enhance audio /path/to/recordings --denoise --outpu
 ```
 
 Source deletion is never implicit. Add `--delete-source` only when the finalized output has been independently checked and deletion is intended.
+
+Measure results against the voice-workflow goal, without changing any file:
+
+```bash
+uv run audio-enhance analyze /path/to/1_Edit/voice.wav --reference /path/to/voice.wav
+```
+
+It prints loudness, true peak, loudness range, pause floor, tonal balance against the original, and which goal criteria fail. `--json` gives the same as JSON. See `Architecture/analysis.md`.
 
 ## Verify the repository
 

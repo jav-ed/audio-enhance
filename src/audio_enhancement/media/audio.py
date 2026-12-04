@@ -79,6 +79,17 @@ class AudioBuffer:
 
 
 def read_wav(path: Path) -> AudioBuffer:
+    samples, sample_rate = read_wav_level_preserving(path)
+    return AudioBuffer(fit_float_headroom(samples, path), sample_rate)
+
+
+def read_wav_level_preserving(path: Path) -> tuple[FloatAudio, int]:
+    """Decode a WAV to float32 at its stored level: float WAVs may exceed 1.0.
+
+    The analysis module needs this to report a hot recording's real loudness and
+    true peak; processing goes through read_wav, which fits the headroom.
+    """
+
     if path.suffix.lower() != ".wav":
         raise EnhancementError(f"Audio input must be a WAV file: {path}")
 
@@ -95,8 +106,7 @@ def read_wav(path: Path) -> AudioBuffer:
     except (OSError, ValueError) as error:
         raise EnhancementError(f"Could not read WAV file '{path}': {error}") from error
 
-    samples = _normalize_samples(source_samples, path)
-    return AudioBuffer(samples, int(sample_rate))
+    return _to_float_samples(source_samples, path), int(sample_rate)
 
 
 def write_wav(path: Path, audio: AudioBuffer) -> None:
@@ -141,6 +151,16 @@ def fit_float_headroom(samples: FloatAudio, source: Path) -> FloatAudio:
     in the result. Integer formats cannot exceed full scale and never reach here.
     """
 
+    peak = require_plausible_float_peak(samples, source)
+    if peak <= 1.0:
+        return samples
+
+    return np.ascontiguousarray(samples / np.float32(peak), dtype=np.float32)
+
+
+def require_plausible_float_peak(samples: FloatAudio, source: Path) -> float:
+    """Return the sample peak; fail on NaN, infinity or a peak no recording can have."""
+
     if not np.isfinite(samples).all():
         raise EnhancementError(f"Audio in '{source}' contains NaN or infinite sample values.")
 
@@ -152,19 +172,18 @@ def fit_float_headroom(samples: FloatAudio, source: Path) -> FloatAudio:
             f"+{20.0 * np.log10(_MAX_PLAUSIBLE_FLOAT_PEAK):.0f} dBFS for a recording. "
             "The samples are likely mis-encoded (integer-scaled values stored as float)."
         )
-    if peak <= 1.0:
-        return samples
-
-    return np.ascontiguousarray(samples / np.float32(peak), dtype=np.float32)
+    return peak
 
 
-def _normalize_samples(samples: np.ndarray, path: Path) -> FloatAudio:
+def _to_float_samples(samples: np.ndarray, path: Path) -> FloatAudio:
+    # Integer PCM maps onto [-1, 1]; float keeps its stored level (headroom is the
+    # caller's decision, see read_wav).
     if np.issubdtype(samples.dtype, np.signedinteger):
         limits = np.iinfo(samples.dtype)
         scale = float(max(abs(limits.min), abs(limits.max)))
         normalized = samples.astype(np.float32) / scale
     elif np.issubdtype(samples.dtype, np.floating):
-        normalized = fit_float_headroom(samples.astype(np.float32), path)
+        normalized = samples.astype(np.float32)
     else:
         raise EnhancementError(
             f"Unsupported WAV sample encoding in '{path}': {samples.dtype}. "

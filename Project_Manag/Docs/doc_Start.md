@@ -13,7 +13,7 @@ Entry points:
 
 ## Docs
 
-- [CLI architecture, shared pipeline, and media adapters](Architecture/linker_Architecture.md): how single-file detection and explicit audio/video batches converge on one normalized signal-processing core, including module ownership and output flow.
+- [CLI architecture, shared pipeline, and media adapters](Architecture/linker_Architecture.md): how single-file detection and explicit audio/video batches converge on one normalized signal-processing core, including module ownership and output flow, plus the `analyze` command that measures files against the voice-workflow goal.
 - [Project scope, supported media, and what voice enhancement means](Descr/linker_Descr.md): supported WAV and video inputs, batch boundaries, output formats, the separation between production code and historical experiments, and the grounded definition of "enhance the voice" the DSP investigation works against.
 - [Processing, safety, and tooling decisions](Decisions/processing_Policy.md): the implemented policies for single-file detection, input level (hot float input is fitted, not rejected), the high-pass as a rumble cut only, explicit folder media type, denoising choice, mono output, collision prevention, CPU execution, uv, source deletion, and the experimental filter-backend selection.
 - [uv setup, SoundCraft install, and command usage](Setup/linker_Setup.md): Python 3.12 environment creation, optional DeepFilterNet installation, video system tools, Audacity export requirements, exact CLI commands, and where `soundcraft-cli` is installed from (the `artcraft` repository, built from source) and how to update it.
