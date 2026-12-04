@@ -1,10 +1,11 @@
 """Shared mono speech-processing filters."""
 
 from collections import deque
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.signal import cheby2, sosfilt
+from scipy.signal import butter, sosfilt
 
 from audio_enhancement.errors import EnhancementError
 
@@ -13,10 +14,16 @@ FloatAudio = NDArray[np.float32]
 FloatWorkingAudio = NDArray[np.float64]
 
 
+class FilterChain(Protocol):
+    """A drop-in alternative to apply_filter_chain's (samples, sample_rate) -> samples contract."""
+
+    def __call__(self, samples: FloatAudio, sample_rate: int) -> FloatAudio: ...
+
+
 def apply_filter_chain(samples: FloatAudio, sample_rate: int) -> FloatAudio:
     """Apply the established high-pass, compressor, limiter, normalizer chain."""
 
-    _validate_mono_samples(samples, sample_rate)
+    validate_mono_samples(samples, sample_rate)
     working = samples.astype(np.float64)
 
     filtered = high_pass_filter(working, cutoff_hz=80.0, sample_rate=sample_rate)
@@ -44,9 +51,15 @@ def high_pass_filter(
     samples: FloatWorkingAudio,
     cutoff_hz: float,
     sample_rate: int,
-    order: int = 5,
-    stopband_attenuation_db: float = 60.0,
+    order: int = 4,
 ) -> FloatWorkingAudio:
+    """Rumble cut whose -3 dB point is `cutoff_hz` itself.
+
+    Butterworth, not Chebyshev type II: cheby2 reads its frequency as the stopband
+    edge, so the former "80 Hz" filter was -60 dB at 80 Hz and -12 dB at 150 Hz and
+    removed the voice's chest. Order 4 at 80 Hz: -24 dB at 40 Hz, flat from ~120 Hz.
+    """
+
     if samples.size < order * 10:
         raise EnhancementError(
             "Audio is too short for the configured high-pass filter: "
@@ -59,14 +72,7 @@ def high_pass_filter(
             f"High-pass cutoff {cutoff_hz} Hz is invalid for sample rate {sample_rate} Hz."
         )
 
-    sections = cheby2(
-        order,
-        stopband_attenuation_db,
-        normalized_cutoff,
-        btype="high",
-        analog=False,
-        output="sos",
-    )
+    sections = butter(order, normalized_cutoff, btype="high", analog=False, output="sos")
     return np.asarray(sosfilt(sections, samples), dtype=np.float64)
 
 
@@ -175,7 +181,9 @@ def _forward_window_maximum(values: FloatWorkingAudio, window_size: int) -> Floa
     return maxima
 
 
-def _validate_mono_samples(samples: FloatAudio, sample_rate: int) -> None:
+def validate_mono_samples(samples: FloatAudio, sample_rate: int) -> None:
+    """Shared input validation, reused by experimental.py's chain as well."""
+
     if samples.dtype != np.float32 or samples.ndim != 1:
         raise EnhancementError(
             "Filter input must be one-dimensional float32 mono audio; "

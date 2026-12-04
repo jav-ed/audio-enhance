@@ -18,6 +18,10 @@ from audio_enhancement.errors import EnhancementError
 
 FloatAudio = NDArray[np.float32]
 
+# Float audio above this peak (+24 dBFS) is not a hot recording but mis-encoded data,
+# e.g. integer-scaled samples stored as float. Such input still fails hard.
+_MAX_PLAUSIBLE_FLOAT_PEAK = 16.0
+
 
 @dataclass(frozen=True, slots=True)
 class AudioBuffer:
@@ -128,13 +132,39 @@ def write_wav(path: Path, audio: AudioBuffer) -> None:
         raise EnhancementError(f"Could not write WAV file '{path}': {error}") from error
 
 
+def fit_float_headroom(samples: FloatAudio, source: Path) -> FloatAudio:
+    """Scale float input that peaks above 0 dBFS down to exactly full scale.
+
+    Float audio above 1.0 is not clipped: a hot recording decoded from AAC, or a
+    float WAV, legitimately carries it, and dividing by the peak loses nothing.
+    Every chain re-targets the output level afterwards, so this gain is not audible
+    in the result. Integer formats cannot exceed full scale and never reach here.
+    """
+
+    if not np.isfinite(samples).all():
+        raise EnhancementError(f"Audio in '{source}' contains NaN or infinite sample values.")
+
+    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
+    if peak > _MAX_PLAUSIBLE_FLOAT_PEAK:
+        raise EnhancementError(
+            f"Float audio in '{source}' peaks at {peak:.1f} "
+            f"({20.0 * np.log10(peak):+.1f} dBFS), above the plausible "
+            f"+{20.0 * np.log10(_MAX_PLAUSIBLE_FLOAT_PEAK):.0f} dBFS for a recording. "
+            "The samples are likely mis-encoded (integer-scaled values stored as float)."
+        )
+    if peak <= 1.0:
+        return samples
+
+    return np.ascontiguousarray(samples / np.float32(peak), dtype=np.float32)
+
+
 def _normalize_samples(samples: np.ndarray, path: Path) -> FloatAudio:
     if np.issubdtype(samples.dtype, np.signedinteger):
         limits = np.iinfo(samples.dtype)
         scale = float(max(abs(limits.min), abs(limits.max)))
         normalized = samples.astype(np.float32) / scale
     elif np.issubdtype(samples.dtype, np.floating):
-        normalized = samples.astype(np.float32)
+        normalized = fit_float_headroom(samples.astype(np.float32), path)
     else:
         raise EnhancementError(
             f"Unsupported WAV sample encoding in '{path}': {samples.dtype}. "

@@ -20,6 +20,7 @@ from audio_enhancement.media.video import (
     write_video,
 )
 from audio_enhancement.pipeline import EnhancementPipeline
+from audio_enhancement.soundcraft import apply_soundcraft_chain
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +36,7 @@ def run_audio_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
     outputs = [output_dir / f"{source.stem}.wav" for source in sources]
     require_free_outputs(sources, outputs)
 
-    pipeline = EnhancementPipeline(config.denoise)
+    pipeline = EnhancementPipeline(config.denoise, filter_chain=_filter_chain_for(config))
     results: list[ProcessedFile] = []
     for source, output in zip(sources, outputs, strict=True):
         enhanced = pipeline.process(read_wav(source))
@@ -59,7 +60,7 @@ def run_video_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
     ]
     require_free_outputs(sources, outputs)
 
-    pipeline = EnhancementPipeline(config.denoise)
+    pipeline = EnhancementPipeline(config.denoise, filter_chain=_filter_chain_for(config))
     results: list[ProcessedFile] = []
     for context, output in zip(contexts, outputs, strict=True):
         enhanced = pipeline.process(read_video_audio(context))
@@ -72,6 +73,12 @@ def run_video_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
         results.append(ProcessedFile(context.source_path, output, deleted))
 
     return results
+
+
+def _filter_chain_for(config: ProcessingConfig):
+    # None keeps EnhancementPipeline's own default (filters.py); only an explicit
+    # opt-in swaps in the secondary, still-evaluated soundcraft-cli backend.
+    return apply_soundcraft_chain if config.filter_backend == "soundcraft" else None
 
 
 def _delete_source_after_success(source: Path, output: Path, delete_source: bool) -> bool:

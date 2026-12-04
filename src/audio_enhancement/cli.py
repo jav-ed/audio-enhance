@@ -99,6 +99,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         denoise=args.denoise,
         delete_source=args.delete_source,
         output_dir=args.output,
+        filter_backend=args.filter_backend,
     )
 
     try:
@@ -152,6 +153,16 @@ def _add_common_arguments(parser: argparse.ArgumentParser, *, single_file: bool 
         "--delete-source",
         action="store_true",
         help="Delete each source after its enhanced output is finalized (default: keep sources).",
+    )
+    parser.add_argument(
+        "--filter-backend",
+        choices=("python", "soundcraft"),
+        default="python",
+        help=(
+            "DSP chain to run after denoising. 'python' (default) is this project's own "
+            "filters.py chain. 'soundcraft' is an experimental, still-evaluated alternative "
+            "that shells out to soundcraft-cli; see Project_Manag/Docs/Investigation/."
+        ),
     )
 
 
