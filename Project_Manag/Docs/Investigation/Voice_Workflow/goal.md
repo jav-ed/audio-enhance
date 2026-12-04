@@ -15,7 +15,7 @@ One command takes a spoken-word recording (one speaker, our microphone, a normal
 
 ## Success criteria
 
-Points 1 to 5 can be measured. Band changes under 0.5 dB count as unchanged (measurement noise). Point 6, and the final word on all of them, is a listening test by the owner. When the numbers and the ears disagree, the ears win; both earlier prior-art projects found the same (see the definition doc).
+Points 1 to 5 can be measured. Band changes under 0.5 dB count as unchanged (measurement noise). `audio-enhance analyze FILE --reference ORIGINAL` checks criteria 1 to 5 with exactly these measures and pass lines (see `Architecture/analysis.md`). Point 6, and the final word on all of them, is a listening test by the owner. When the numbers and the ears disagree, the ears win; both earlier prior-art projects found the same (see the definition doc).
 
 | # | Criterion | Measure | Pass |
 |---|---|---|---|

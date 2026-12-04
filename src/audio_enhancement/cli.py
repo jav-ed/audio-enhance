@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
+from audio_enhancement.analysis import command as analyze_command
 from audio_enhancement.batch import ProcessedFile, run_audio_batch, run_video_batch
 from audio_enhancement.config import ProcessingConfig
 from audio_enhancement.errors import EnhancementError
@@ -31,7 +32,8 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="audio-enhance",
         usage=(
-            "%(prog)s FILE [options]\n       %(prog)s {audio,video} INPUT [options]"
+            "%(prog)s FILE [options]\n       %(prog)s {audio,video} INPUT [options]\n"
+            "       %(prog)s analyze FILE... [--reference ORIGINAL]"
             if single_file else None
         ),
         description=(
@@ -48,7 +50,8 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
             "  audio-enhance ./0.mp4 --no-denoise\n"
             "  audio-enhance video ./Videos --denoise\n"
             "  audio-enhance audio ./Recordings --no-denoise\n"
-            "  audio-enhance video --help\n\n"
+            "  audio-enhance video --help\n"
+            "  audio-enhance analyze 1_Edit/voice.wav --reference voice.wav\n\n"
             "Relative paths use your current directory. Output defaults to 1_Edit\n"
             "beside the input file or inside the input directory. Sources are kept\n"
             "unless --delete-source is supplied."
@@ -92,6 +95,9 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
+    # Measuring is its own command with its own options; it never processes audio.
+    if arguments and arguments[0] == "analyze":
+        return analyze_command.main(arguments[1:])
     explicit_mode = bool(arguments and arguments[0] in {"audio", "video"})
     parser = build_parser(single_file=not explicit_mode)
     args = parser.parse_args(arguments)

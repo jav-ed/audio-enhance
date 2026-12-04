@@ -1,6 +1,6 @@
 # Voice Workflow: Results (2026-12-04)
 
-The five candidates measured against the [goal](goal.md)'s criteria, the problems the measurements exposed in our own chain, and the listening verdict (pending). The files are rendered by `Scratch/Audio_Comparison/render_Workflow_Candidates.py` into `Scratch/Audio_Comparison/2026-12-04_Workflow/`. Its `index.html` is the listening page: a shared player that switches candidates at the same position, a blind mode, and the scorecard below. Scratch is disposable: the numbers worth keeping are on this page, and the script reproduces the audio.
+The five candidates measured against the [goal](goal.md)'s criteria, the problems the measurements exposed in our own chain, and the listening verdict (pending). The files are rendered by `Scratch/Audio_Comparison/render_Workflow_Candidates.py` into `Scratch/Audio_Comparison/2026-12-04_Workflow/`. Its `index.html` is the listening page: a shared player that switches candidates at the same position, a blind mode, and the scorecard below. Scratch is disposable: the numbers worth keeping are on this page, and the script reproduces the audio. Since 2026-12-05 the script measures through `audio_enhancement.analysis`, so `audio-enhance analyze` on these files gives the same numbers.
 
 ## Candidates
 

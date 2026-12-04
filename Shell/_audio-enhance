@@ -10,8 +10,23 @@ options=(
   '(--no-denoise)--denoise[Also reduce background noise with DeepFilterNet]' \
   '(--denoise)--no-denoise[Skip noise removal; keep all other audio processing]' \
   '--output=[Choose the output directory]:output directory:_files -/' \
-  '--delete-source[Delete the source after its output is finalized]'
+  '--delete-source[Delete the source after its output is finalized]' \
+  '--filter-backend=[DSP chain after denoising]:backend:(python soundcraft)'
 )
+
+# `analyze` has its own options and takes several files; it never processes audio.
+if [[ "$words[2]" == analyze ]] && (( CURRENT > 2 )); then
+  words=("${(@)words[2,-1]}")
+  (( CURRENT-- ))
+  _arguments \
+    '(* : -)'{-h,--help}'[Show help and exit]' \
+    '--reference=[The unprocessed original, for band changes]:original:_files -g "*.(wav|WAV|mp4|MP4|mkv|MKV|mov|MOV|avi|AVI|flv|FLV|wmv|WMV)"' \
+    '--json[Print one JSON document instead of a table]' \
+    '--target-lufs=[Delivery loudness]:LUFS:' \
+    '--ceiling-dbtp=[True-peak ceiling]:dBTP:' \
+    '*:file to measure:_files'
+  return
+fi
 
 if [[ "$words[2]" == (audio|video) ]] && (( CURRENT > 2 )); then
   words=("${(@)words[2,-1]}")
@@ -27,6 +42,7 @@ if [[ "$state" == input ]]; then
     commands=(
       'audio:Enhance a WAV file or directory of WAV recordings'
       'video:Enhance audio in a video file or directory of videos'
+      'analyze:Measure files against the voice-workflow goal'
     )
     _describe 'media type' commands && ret=0
   fi
