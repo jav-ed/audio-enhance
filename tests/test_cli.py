@@ -96,6 +96,20 @@ class CliTests(unittest.TestCase):
         self.assertTrue(config.delete_source)
 
     @patch("audio_enhancement.cli.run_audio_batch")
+    def test_filter_backend_defaults_to_python_and_accepts_soundcraft(self, run_audio_batch) -> None:
+        run_audio_batch.return_value = []
+
+        exit_code = main(["audio", "recordings", "--no-denoise"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(run_audio_batch.call_args.args[1].filter_backend, "python")
+
+        exit_code = main(["audio", "recordings", "--no-denoise", "--filter-backend", "soundcraft"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(run_audio_batch.call_args.args[1].filter_backend, "soundcraft")
+
+    @patch("audio_enhancement.cli.run_audio_batch")
     def test_expected_failure_returns_nonzero_without_traceback(self, run_audio_batch) -> None:
         run_audio_batch.side_effect = EnhancementError("No supported files found.")
 

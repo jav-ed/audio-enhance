@@ -22,13 +22,13 @@ The installed CLI detects the media type for a single file and requires explicit
 - sample rate is a positive integer;
 - empty audio and unsupported channel counts are hard errors.
 
-WAV integer samples are normalized explicitly. Float WAV values above 0 dBFS are rejected with a descriptive error rather than silently scaled.
+WAV integer samples are normalized explicitly. Float input above 0 dBFS (float WAV, or a hot AAC track decoded by FFmpeg) is scaled down exactly to full scale by `media/audio.py`'s `fit_float_headroom`: in float that is not clipping, and the gain is lossless and re-targeted by every chain afterwards. Float peaks above +24 dBFS, NaN and infinity remain hard errors, because they point to mis-encoded data. Until 2026-12-04 every float peak above 0 dBFS was rejected, which made hot recordings, video included, unprocessable.
 
 ## Enhancement sequence
 
 1. Mono conversion: one-channel input is flattened; stereo input is averaged.
 2. Optional DeepFilterNet: input is resampled to the model rate when necessary, enhanced, then resampled back to the original rate so media timing stays stable.
-3. Chebyshev Type II high-pass filter: 80 Hz cutoff, order 5, 60 dB stop-band attenuation.
+3. Butterworth high-pass filter, order 4, -3 dB at 80 Hz: -24 dB at 40 Hz, flat from about 120 Hz. Until 2026-12-04 this was a Chebyshev type II design whose "80 Hz" was really the stopband edge, cutting the voice up to about 200 Hz; see `Investigation/Voice_Workflow/results.md`.
 4. Compressor: -10 dB threshold, 4:1 ratio, 18 dB soft knee, 5 ms attack, 50 ms release.
 5. Lookahead limiter: -1 dB threshold, 5 ms lookahead.
 6. Peak normalization: -1 dBFS target.
@@ -52,7 +52,9 @@ WAV integer samples are normalized explicitly. Float WAV values above 0 dBFS are
 | `batch.py` | Batch preflight, pipeline reuse, per-file orchestration, and source deletion. |
 | `pipeline.py` | Media-independent enhancement sequence. |
 | `denoise.py` | Lazy CPU-only DeepFilterNet loading and sample-rate round trips. |
-| `filters.py` | High-pass, compression, limiting, and peak normalization. |
+| `filters.py` | High-pass, compression, limiting, and peak normalization: the default chain. |
+| `soundcraft.py` | Experimental secondary chain, opt-in only (`--filter-backend soundcraft`); shells out to `soundcraft-cli`. Still under evaluation, see `Project_Manag/Docs/Investigation/`. |
+| `experimental/` | Six individually toggleable stages (corrective/presence/air EQ, de-esser, gentle compressor, LUFS normalize) layered onto `filters.py`'s building blocks. Not wired into the CLI yet; see `Project_Manag/Docs/Investigation/experimental_Python_Chain.md`. `soundcraft_chain.py` renders the same six stages through soundcraft-cli's plugins instead, for a one-off engine comparison only. |
 | `media/audio.py` | Normalized buffer contract plus WAV reading and atomic writing. |
 | `media/video.py` | Video probing, audio extraction, and atomic FFmpeg remuxing. |
 | `media/discovery.py` | Supported extensions, non-recursive discovery, and output collision checks. |

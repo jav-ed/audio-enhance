@@ -34,6 +34,20 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(EnhancementError, "contradictory"):
             EnhancementPipeline(denoise=False, denoiser=RecordingDenoiser())
 
+    def test_reuses_supplied_filter_chain_instead_of_the_default(self) -> None:
+        calls: list[tuple[int, int]] = []
+
+        def recording_chain(samples: np.ndarray, sample_rate: int) -> np.ndarray:
+            calls.append((samples.size, sample_rate))
+            return samples
+
+        pipeline = EnhancementPipeline(denoise=False, filter_chain=recording_chain)
+        audio = AudioBuffer(_stereo_sine(), 48_000)
+
+        pipeline.process(audio)
+
+        self.assertEqual(calls, [(4_800, 48_000)])
+
 
 def _stereo_sine() -> np.ndarray:
     times = np.arange(4_800, dtype=np.float32) / 48_000

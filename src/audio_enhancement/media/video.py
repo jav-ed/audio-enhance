@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 
 from audio_enhancement.errors import EnhancementError
-from audio_enhancement.media.audio import AudioBuffer
+from audio_enhancement.media.audio import AudioBuffer, fit_float_headroom
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,8 +114,10 @@ def read_video_audio(context: VideoContext) -> AudioBuffer:
 
     # FFmpeg owns codec/channel decoding. The shared pipeline receives the same
     # normalized mono float contract as WAV input and remains media-independent.
+    # Hot AAC decodes to float above 1.0; fit it like a float WAV.
     samples = np.frombuffer(result.stdout, dtype="<f4").copy()
-    return AudioBuffer(np.ascontiguousarray(samples, dtype=np.float32), context.sample_rate)
+    samples = fit_float_headroom(np.ascontiguousarray(samples, dtype=np.float32), context.source_path)
+    return AudioBuffer(samples, context.sample_rate)
 
 
 def write_video(path: Path, context: VideoContext, audio: AudioBuffer) -> None:

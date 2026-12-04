@@ -9,6 +9,7 @@ description = "Batch speech-audio enhancement for WAV recordings and videos."
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy>=1.26,<2",
+    "pyloudnorm>=0.2.0",
     "scipy>=1.12,<2",
 ]
 

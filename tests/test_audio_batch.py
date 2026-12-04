@@ -65,13 +65,26 @@ class AudioBatchTests(unittest.TestCase):
             self.assertTrue(source.exists())
             self.assertEqual(output.read_bytes(), b"existing")
 
-    def test_rejects_float_wav_above_normalized_range(self) -> None:
+    # A hot float recording (AAC decodes like this) is valid input, not clipping.
+    def test_accepts_hot_float_wav_above_full_scale(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
-            source = Path(temporary_dir) / "clipped.wav"
-            samples = _mono_sine(48_000, 0.1) * np.float32(5.0)
+            source = Path(temporary_dir) / "hot.wav"
+            samples = _mono_sine(48_000, 0.1) * np.float32(5.8)  # peak 1.45, +3.2 dBFS
             wavfile.write(source, 48_000, samples)
 
-            with self.assertRaisesRegex(EnhancementError, "exceeds the normalized"):
+            run_audio_batch(source, ProcessingConfig(denoise=False))
+
+            _, output = wavfile.read(Path(temporary_dir) / "1_Edit" / "hot.wav")
+            self.assertLessEqual(float(np.max(np.abs(output))), 1.0)
+
+    # Values far beyond any recording mean mis-encoded data: still a hard error.
+    def test_rejects_implausible_float_wav_peak(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            source = Path(temporary_dir) / "garbage.wav"
+            samples = _mono_sine(48_000, 0.1) * np.float32(400.0)  # peak 100
+            wavfile.write(source, 48_000, samples)
+
+            with self.assertRaisesRegex(EnhancementError, "likely mis-encoded"):
                 run_audio_batch(source, ProcessingConfig(denoise=False))
 
 
