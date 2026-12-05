@@ -35,7 +35,7 @@ This file records the implemented contracts that should remain stable across aud
 ## Chain and models (2026-12-05)
 
 - One chain. The Python CLI's `--chain` with `classic` (the former default) and `soundcraft` (experimental) went with the Python code on 2026-12-05; both are in git history, and SoundCraft's evaluation stays in `Investigation/Soundcraft/`.
-- `--denoise` uses DPDFNet-8; `--fast` uses DPDFNet-2, 2 to 3 times faster. Both share the rest of the chain.
+- `--denoise` uses DPDFNet-8; `--fast` uses DPDFNet-2, 2 to 3 times faster; by ear the owner heard no big difference (2026-12-05). Both share the rest of the chain.
 - The voice chain delivers at -16 LUFS with a -1 dBTP true-peak ceiling; `--target-lufs` changes the loudness (for example -14).
 - Video audio is re-encoded in the source's codec at the source's bit rate: FFmpeg's default for mono AAC (about 70 kbps) dulled the voice and its overshoot broke the -1 dBTP ceiling.
 

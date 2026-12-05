@@ -40,4 +40,4 @@ On Lvl_0 (31 s), measured with `audio-enhance analyze` against the original:
 | Body, presence, sibilance, air | -0.1, +2.7, -0.4, +0.3 dB | -0.0, +2.5, -0.5, +1.5 dB |
 | Goal criteria 1 to 5 | pass | pass |
 
-On 1 and 10 minutes `--fast` is 3.2 and 2.1 times faster ([Benchmark](../Investigation/Rust_Port/benchmark.md)). The air band keeps 1.2 dB more, which may be hiss that DPDFNet-8 removes. Not yet approved by listening: DPDFNet-8 stays the default.
+On 1 and 10 minutes `--fast` is 3.2 and 2.1 times faster ([Benchmark](../Investigation/Rust_Port/benchmark.md)). The air band keeps 1.2 dB more, which may be hiss that DPDFNet-8 removes. **Listening (owner, 2026-12-05, Lvl_0, loudness-matched at -20 LUFS):** no big difference between the two; any difference needs close attention to hear. So `--fast` is fit for everyday use, while DPDFNet-8 stays the default for the best noise removal.
