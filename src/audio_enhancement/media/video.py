@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 
 from audio_enhancement.errors import EnhancementError
-from audio_enhancement.media.audio import AudioBuffer, FloatAudio, fit_float_headroom
+from audio_enhancement.media.audio import AudioBuffer, FloatAudio, fit_float_headroom, mix_to_mono
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +23,7 @@ class VideoContext:
     audio_codec: str
     sample_rate: int
     frame_rate_mode: str
+    channels: int
 
     @property
     def output_suffix(self) -> str:
@@ -39,7 +40,7 @@ def probe_video(path: Path) -> VideoContext:
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,codec_name,sample_rate",
+            "stream=codec_type,codec_name,sample_rate,channels",
             "-of",
             "json",
             str(path),
@@ -76,8 +77,12 @@ def probe_video(path: Path) -> VideoContext:
     if sample_rate <= 0:
         raise EnhancementError(f"Audio sample rate must be positive for '{path}': {sample_rate}.")
 
+    channels = audio_stream.get("channels")
+    if not isinstance(channels, int) or channels <= 0:
+        raise EnhancementError(f"Audio channel count is missing or malformed for '{path}': {channels!r}.")
+
     frame_rate_mode = _read_frame_rate_mode(path)
-    return VideoContext(path, codec, sample_rate, frame_rate_mode)
+    return VideoContext(path, codec, sample_rate, frame_rate_mode, channels)
 
 
 def read_video_audio(context: VideoContext) -> AudioBuffer:
@@ -100,12 +105,12 @@ def read_video_audio_level_preserving(context: VideoContext) -> FloatAudio:
         "0:a:0",
         "-f",
         "f32le",
-        "-ac",
-        "1",
         "-ar",
         str(context.sample_rate),
         "pipe:1",
     ]
+    # No -ac: FFmpeg's own channel conversion is not level-preserving (stereo to
+    # mono +3 dB, mono to stereo -3 dB). Decode the native layout and average here.
     result = subprocess.run(command, capture_output=True, check=False)
     if result.returncode != 0:
         details = result.stderr.decode(errors="replace").strip()
@@ -123,7 +128,13 @@ def read_video_audio_level_preserving(context: VideoContext) -> FloatAudio:
     # FFmpeg owns codec/channel decoding. The shared pipeline receives the same
     # normalized mono float contract as WAV input and remains media-independent.
     samples = np.frombuffer(result.stdout, dtype="<f4").copy()
-    return np.ascontiguousarray(samples, dtype=np.float32)
+    if samples.size % context.channels != 0:
+        raise EnhancementError(
+            f"FFmpeg returned {samples.size} samples for '{context.source_path}', "
+            f"not a whole number of {context.channels}-channel frames."
+        )
+    frames = samples.reshape(-1, context.channels)
+    return mix_to_mono(frames, str(context.source_path))
 
 
 def write_video(path: Path, context: VideoContext, audio: AudioBuffer) -> None:
@@ -177,6 +188,11 @@ def write_video(path: Path, context: VideoContext, audio: AudioBuffer) -> None:
         "copy",
         "-c:a",
         context.audio_codec,
+        # The camera's own rate. FFmpeg's AAC default for mono is about 70 kbps: it
+        # dulls the voice and its overshoot lifted a -1.0 dBTP chain output to
+        # -0.25 dBTP. At 192 kbps and up the overshoot measured 0.01 dB (2026-12-05).
+        "-b:a",
+        "256k",
         "-ac",
         "1",
         "-channel_layout",

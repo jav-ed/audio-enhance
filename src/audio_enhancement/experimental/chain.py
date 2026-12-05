@@ -14,9 +14,9 @@ from functools import partial
 
 import numpy as np
 
-from audio_enhancement.experimental.de_esser import apply_de_esser
-from audio_enhancement.experimental.eq import air_shelf_eq, mud_cut_eq, presence_eq
-from audio_enhancement.experimental.loudness import normalize_loudness
+from audio_enhancement.stages.de_esser import apply_de_esser
+from audio_enhancement.stages.eq import air_shelf_eq, mud_cut_eq, presence_eq
+from audio_enhancement.stages.loudness import normalize_loudness
 from audio_enhancement.filters import (
     FilterChain,
     FloatAudio,

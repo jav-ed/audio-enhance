@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__COMPARISON_TITLE__</title>
+<!-- Template for `audio-enhance compare` (src/audio_enhancement/compare/page.html).
+     Self-contained on purpose: no CDN, no fetch, so it opens from disk. The waveform
+     and loudness points are computed in Python and embedded as DATA below. -->
+<style>
+  :root { --bg:#fbfaf7; --ink:#1d1d1b; --muted:#6b6962; --line:#e4e1d8; --card:#fff; --accent:#7a4b1f;
+          --pass:#1f7a4d; --passbg:#e6f4ec; --fail:#b3261e; --failbg:#fbe9e7;
+          --wave:#b9b5aa; --wave-active:#5f7f72; --loud:#d9822b; --playhead:#b3261e; --err:#fbe9e7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161513; --ink:#ecebe6; --muted:#a19e95; --line:#34322d; --card:#1e1d1a; --accent:#e0b17f;
+            --pass:#6fd19c; --passbg:#173326; --fail:#f2a29b; --failbg:#3a1d1a;
+            --wave:#55524b; --wave-active:#8fb8a8; --loud:#f0a35a; --playhead:#f2a29b; --err:#3a1d1a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:32px 24px 96px; }
+  h1 { font-size:1.8rem; line-height:1.2; margin:0 0 6px; }
+  h2 { font-size:1.2rem; margin:40px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+  .lede, .small, .desc { color:var(--muted); }
+  .small { font-size:.85rem; }
+  .player { position:sticky; top:0; z-index:2; background:var(--bg); padding:12px 0 8px; border-bottom:1px solid var(--line); }
+  .switch { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px; }
+  button { font:inherit; cursor:pointer; }
+  .switch button { font-size:.9rem; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .switch button[aria-pressed="true"] { box-shadow:0 0 0 2px var(--accent) inset; font-weight:600; }
+  .controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  #play { padding:6px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:var(--bg); }
+  .time { font-variant-numeric:tabular-nums; min-width:100px; }
+  .desc { margin:6px 0; min-height:1.5em; font-size:.92rem; }
+  .track { position:relative; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .track canvas { display:block; width:100%; }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; background:var(--playhead); pointer-events:none; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-top:6px; }
+  .swatch { display:inline-block; width:14px; height:10px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  .row { display:grid; grid-template-columns:180px 1fr; gap:10px; align-items:center; margin:6px 0; }
+  .row .name { font-size:.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row.active .name { font-weight:600; color:var(--accent); }
+  .row.active .track { box-shadow:0 0 0 2px var(--accent); }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align:left; }
+  th { font-weight:600; color:var(--muted); font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+  .pass { color:var(--pass); background:var(--passbg); font-weight:600; border-radius:4px; padding:1px 6px; }
+  .fail { color:var(--fail); background:var(--failbg); font-weight:600; border-radius:4px; padding:1px 6px; cursor:help; }
+  .ref { color:var(--muted); }
+  #error { display:none; background:var(--err); color:var(--fail); padding:10px 14px; border-radius:8px; margin:10px 0; }
+  textarea { width:100%; min-height:80px; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .verdict label { margin-right:14px; white-space:nowrap; }
+  #copy { padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); margin-top:8px; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>__COMPARISON_TITLE__</h1>
+  <p class="lede" id="lede"></p>
+  <div id="error" role="alert"></div>
+
+  <section class="player">
+    <div class="switch" id="switch"></div>
+    <div class="controls">
+      <button id="play">Play</button>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <label class="small"><input type="checkbox" id="blind"> Blind mode</label>
+      <span class="small">Keys: 1–9 switch · space play/pause · ← → 5 s</span>
+    </div>
+    <p class="desc" id="desc"></p>
+    <div class="track" id="main-track"><canvas id="main"></canvas><div class="playhead" id="main-head"></div></div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--wave-active)"></span>waveform (amplitude)</span>
+      <span><span class="swatch" style="background:var(--loud);height:3px"></span>loudness over time (400 ms, LUFS)</span>
+      <span id="hover"></span>
+    </div>
+  </section>
+
+  <h2>All versions</h2>
+  <p class="small">One time axis for all versions. Click a row to switch to that version at that moment. Pauses show as the thin parts; noise in them shows as a fuzzy band instead of a flat line.</p>
+  <div id="stack"></div>
+
+  <h2>Scorecard</h2>
+  <div id="scorecard"></div>
+
+  <h2>Your verdict</h2>
+  <div class="verdict" id="verdict"></div>
+  <textarea id="notes" placeholder="What you hear: warmth, clarity, harsh s, noise in the pauses, anything else."></textarea>
+  <button id="copy">Copy verdict</button> <span class="small" id="copied"></span>
+</main>
+<script>
+"use strict";
+const DATA = /*__COMPARISON_DATA__*/null;
+const E = DATA.entries;
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmt = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+// visuals.py floors loudness at -70 LUFS; the scale matches so pauses stay readable.
+const LUFS_MIN = -70, LUFS_MAX = 0;
+const maxDuration = Math.max(...E.map(e => e.duration_seconds));
+const audios = E.map(e => { const a = new Audio(e.file); a.preload = "auto"; return a; });
+let cur = Math.max(0, E.findIndex(e => !e.is_reference));
+let order = E.map((_, i) => i);
+const choice = { best: null };
+
+function fail(message) { const box = $("error"); box.style.display = "block"; box.textContent = message; }
+const blind = () => $("blind").checked;
+const shown = () => blind() ? order : E.map((_, i) => i);
+const label = i => blind() ? `Sample ${order.indexOf(i) + 1}` : E[i].name;
+
+function sizeCanvas(canvas, height) {
+  const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth;
+  canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext("2d"); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { ctx, width, height };
+}
+
+// Draws one version on the shared time axis (the longest version spans the full width).
+function drawWave(canvas, i, height, active, withLoudness) {
+  const { ctx, width, height: h } = sizeCanvas(canvas, height);
+  const e = E[i], low = e.waveform.low, high = e.waveform.high, n = low.length;
+  const span = e.duration_seconds / maxDuration * width, columns = Math.max(1, Math.floor(span)), mid = h / 2;
+  ctx.fillStyle = css(active ? "--wave-active" : "--wave");
+  for (let x = 0; x < columns; x++) {
+    const a = Math.floor(x / columns * n), b = Math.max(a + 1, Math.floor((x + 1) / columns * n));
+    let lo = Infinity, hi = -Infinity;
+    for (let k = a; k < b; k++) { lo = Math.min(lo, low[k]); hi = Math.max(hi, high[k]); }
+    const top = mid - hi * mid, bottom = mid - lo * mid;
+    ctx.fillRect(x, top, 1, Math.max(1, bottom - top));
+  }
+  if (!withLoudness) return;
+  const y = v => h - (Math.max(LUFS_MIN, v) - LUFS_MIN) / (LUFS_MAX - LUFS_MIN) * h;
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--muted");
+  ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  for (const level of [DATA.listen_lufs, -40]) {
+    ctx.beginPath(); ctx.moveTo(0, y(level)); ctx.lineTo(width, y(level)); ctx.stroke();
+    ctx.fillText(`${level} LUFS`, 4, y(level) - 3);
+  }
+  ctx.setLineDash([]); ctx.strokeStyle = css("--loud"); ctx.lineWidth = 1.6; ctx.beginPath();
+  e.loudness_lufs.forEach((v, k) => { const x = (k + 0.5) / e.loudness_lufs.length * span; k ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); });
+  ctx.stroke();
+}
+
+function renderSwitch() {
+  const box = $("switch"); box.replaceChildren();
+  shown().forEach((i, k) => {
+    const button = document.createElement("button");
+    button.textContent = `${k + 1} · ${label(i)}`;
+    button.setAttribute("aria-pressed", String(i === cur));
+    button.onclick = () => select(i);
+    box.append(button);
+  });
+  $("desc").textContent = blind() ? "Blind mode: names hidden, order shuffled, scorecard hidden. Untick to reveal."
+    : (E[cur].is_reference ? "Reference (the original). " : "") + (E[cur].description || E[cur].source);
+}
+
+function renderStack() {
+  const box = $("stack"); box.replaceChildren();
+  shown().forEach(i => {
+    const row = document.createElement("div"); row.className = `row${i === cur ? " active" : ""}`;
+    const name = document.createElement("div"); name.className = "name"; name.textContent = label(i); name.title = label(i);
+    const track = document.createElement("div"); track.className = "track";
+    const canvas = document.createElement("canvas"), head = document.createElement("div");
+    head.className = "playhead"; head.dataset.index = String(i);
+    track.append(canvas, head); row.append(name, track); box.append(row);
+    drawWave(canvas, i, 56, i === cur, false);
+    track.onclick = event => select(i, timeAt(event, track));
+  });
+}
+
+function renderMain() { drawWave($("main"), cur, 170, true, true); }
+function renderAll() { renderSwitch(); renderMain(); renderStack(); renderScorecard(); renderVerdict(); }
+function timeAt(event, element) {
+  const box = element.getBoundingClientRect();
+  return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * maxDuration;
+}
+
+function select(i, at) {
+  const was = audios[cur], playing = !was.paused, t = at ?? was.currentTime;
+  was.pause(); cur = i;
+  audios[i].currentTime = Math.min(t, E[i].duration_seconds - 0.05);
+  if (playing) audios[i].play().catch(reason => fail(`Playback failed: ${reason.message}`));
+  renderSwitch(); renderMain(); renderStack();
+}
+
+function tick() {
+  const t = audios[cur].currentTime || 0;
+  $("time").textContent = `${fmt(t)} / ${fmt(E[cur].duration_seconds)}`;
+  const left = `${t / maxDuration * 100}%`;
+  $("main-head").style.left = left;
+  document.querySelectorAll("#stack .playhead").forEach(head => { head.style.left = left; });
+  requestAnimationFrame(tick);
+}
+
+function renderScorecard() {
+  const box = $("scorecard");
+  if (blind()) { box.textContent = "Hidden in blind mode, because the numbers would reveal the versions."; return; }
+  const bands = ["body", "presence", "sibilance", "air"], sign = v => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`;
+  const table = document.createElement("table"), head = table.insertRow();
+  ["Version", "LUFS", "dBTP", "LRA", "Pause dB", ...bands, "Goal"].forEach(text => {
+    const th = document.createElement("th"); th.textContent = text; head.append(th);
+  });
+  E.forEach(e => {
+    const m = e.analysis.measurement, changes = e.analysis.band_changes_db, row = table.insertRow();
+    const cells = [e.name, m.lufs.toFixed(1), sign(m.true_peak_dbtp), m.loudness_range_lu.toFixed(1), sign(m.pause_floor_db),
+      ...bands.map(b => e.is_reference ? "ref" : sign(changes ? changes[b] : m.bands_db[b]))];
+    cells.forEach(text => { const td = row.insertCell(); td.textContent = text; if (text === "ref") td.className = "ref"; });
+    const failed = e.analysis.checks.filter(c => !c.passed), goal = row.insertCell(), tag = document.createElement("span");
+    tag.className = failed.length ? "fail" : "pass";
+    tag.textContent = failed.length ? `fails ${failed.map(c => c.criterion).join(", ")}` : "passes";
+    tag.title = e.analysis.checks.map(c => `${c.passed ? "✓" : "✗"} ${c.criterion} ${c.name}: ${c.detail}`).join("\n");
+    goal.append(tag);
+  });
+  const note = document.createElement("p"); note.className = "small";
+  note.textContent = (DATA.reference ? `Bands: change against the reference "${DATA.reference}". ` : "Bands: level relative to the 300–1200 Hz core. ")
+    + `Measured on the files themselves, not the listening copies. Target ${DATA.goal.lufs} LUFS, ceiling ${DATA.goal.ceiling_dbtp} dBTP. `
+    + "Hover a goal tag for each criterion. Criterion 6 is your ears.";
+  box.replaceChildren(table, note);
+}
+
+function renderVerdict() {
+  const box = $("verdict"); box.replaceChildren();
+  const title = document.createElement("strong"); title.textContent = "Best for me: "; box.append(title);
+  shown().forEach(i => {
+    const option = document.createElement("label"), input = document.createElement("input");
+    input.type = "radio"; input.name = "best"; input.checked = choice.best === i; input.onchange = () => { choice.best = i; };
+    option.append(input, ` ${label(i)}`); box.append(option);
+  });
+}
+
+$("main-track").onclick = event => select(cur, timeAt(event, $("main-track")));
+$("main-track").onmousemove = event => {
+  const t = timeAt(event, $("main-track")), e = E[cur];
+  if (t > e.duration_seconds) { $("hover").textContent = ""; return; }
+  const k = Math.min(e.loudness_lufs.length - 1, Math.floor(t / e.duration_seconds * e.loudness_lufs.length));
+  $("hover").textContent = `at ${fmt(t)}: ${e.loudness_lufs[k].toFixed(1)} LUFS`;
+};
+$("play").onclick = () => { const a = audios[cur]; a.paused ? a.play().catch(reason => fail(`Playback failed: ${reason.message}`)) : a.pause(); };
+audios.forEach((a, i) => {
+  a.addEventListener("play", () => { $("play").textContent = "Pause"; });
+  a.addEventListener("pause", () => { $("play").textContent = "Play"; });
+  a.addEventListener("error", () => fail(`Could not load "${E[i].file}" for ${E[i].name}. Keep index.html next to its listen/ folder.`));
+});
+$("blind").onchange = () => {
+  if (blind()) order = order.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  renderAll();
+};
+document.addEventListener("keydown", event => {
+  if (event.target.tagName === "TEXTAREA") return;
+  if (event.code === "Space") { event.preventDefault(); $("play").click(); return; }
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const a = audios[cur]; a.currentTime = Math.max(0, a.currentTime + (event.key === "ArrowLeft" ? -5 : 5)); return;
+  }
+  const n = parseInt(event.key, 10);
+  if (n >= 1 && n <= shown().length) select(shown()[n - 1]);
+});
+$("copy").onclick = async () => {
+  const best = choice.best === null ? "none picked" : E[choice.best].name + (blind() ? " (picked blind)" : "");
+  const text = `Listening verdict (${DATA.title}, built ${DATA.created}): best = ${best}. Notes: ${$("notes").value || "-"}`;
+  try { await navigator.clipboard.writeText(text); $("copied").textContent = "Copied."; }
+  catch { $("copied").textContent = text; }
+};
+window.addEventListener("resize", () => { renderMain(); renderStack(); });
+$("lede").textContent = `${E.length} versions, all playing at ${DATA.listen_lufs} LUFS so loudness does not bias the comparison. Built ${DATA.created}.`;
+renderAll();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

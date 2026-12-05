@@ -29,6 +29,10 @@ audio-enhance = "audio_enhancement.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# The comparison page template ships with the package (non-editable installs too).
+[tool.setuptools.package-data]
+audio_enhancement = ["compare/page.html"]
+
 [tool.pyright]
 include = ["src", "tests"]
 pythonVersion = "3.12"

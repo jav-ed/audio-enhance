@@ -2,8 +2,7 @@
 
 Shells out to soundcraft-cli's built-in high-pass, de-esser, compressor and maximizer
 plugins instead of this project's hand-rolled DSP chain. Opt in only with
-`--filter-backend soundcraft`; filters.py remains the default for every existing
-caller. Still under evaluation: see
+`--chain soundcraft`; the voice chain (voice_chain.py) is the default. Still under evaluation: see
 Project_Manag/Docs/Investigation/Soundcraft/.
 """
 

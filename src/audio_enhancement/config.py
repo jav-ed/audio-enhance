@@ -12,7 +12,9 @@ class ProcessingConfig:
     denoise: bool
     delete_source: bool = False
     output_dir: Path | None = None
-    # "soundcraft" is a secondary, still-evaluated backend (see
-    # Project_Manag/Docs/Investigation/Soundcraft/; "python" (default)
-    # is filters.py's hand-rolled chain and never changes for existing callers.
-    filter_backend: Literal["python", "soundcraft"] = "python"
+    # "voice" (default since 2026-12-05) is voice_chain.py, chosen by listening test.
+    # "classic" is filters.py's former default chain; "soundcraft" shells out to
+    # soundcraft-cli, still under evaluation (Project_Manag/Docs/Investigation/Soundcraft/).
+    chain: Literal["voice", "classic", "soundcraft"] = "voice"
+    # Delivery loudness; only the voice chain has a loudness target. None means its default.
+    target_lufs: float | None = None

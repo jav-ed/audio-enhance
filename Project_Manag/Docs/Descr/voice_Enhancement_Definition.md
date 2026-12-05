@@ -136,14 +136,14 @@ answer to a mediocre source recording.
 
 | Stage | Status here | Notes |
 |---|---|---|
-| Noise reduction | Have (DeepFilterNet3) | Confirmed current/best packaged version; see `Investigation/Soundcraft/evaluation.md`. |
+| Noise reduction | Have (DeepFilterNet3) | Confirmed current/best packaged version; see `Investigation/Soundcraft/evaluation.md`. The default voice chain caps its attenuation at 18 dB (2026-12-05). |
 | Rumble / high-pass | Have (Python, fixed 2026-12-04), have (SoundCraft) | The Python "80 Hz" filter used to cut up to ~200 Hz and cost 4 dB of body; now a true 80 Hz Butterworth (see `Investigation/Voice_Workflow/results.md`). podcast-audio-lab found a real rumble cut nearly inert on Zoom audio. |
-| Corrective/mud-cut EQ | Implemented, opt-in (2026-10-22) | `experimental/eq.py`'s `mud_cut_eq`, toggled via `ExperimentalOptions.mud_cut_eq`. Not promoted; see `Investigation/experimental_Python_Chain.md`. |
-| Presence/air EQ | Implemented, opt-in (2026-10-22) | `experimental/eq.py`'s `presence_eq`/`air_shelf_eq`, two separate toggles. Not promoted. |
-| De-essing | Implemented, opt-in in Python (2026-10-22); have in SoundCraft (validated good 2026-10-22) | `experimental/de_esser.py`, split-band dynamics reusing `filters.compress_audio`. Not promoted. |
-| Compression | Have (Python, default), opt-in gentler alternative (2026-10-22), have in SoundCraft (validated good) | `ExperimentalOptions.gentle_compressor` swaps in CrispVoice-style 2.5:1/-18dB settings. Still contested; see `Investigation/pedalboard_Dsp_Comparison.md`. |
-| Limiting | Have (Python, contested), have in SoundCraft (as "maximizer") | Same caveat as compression. |
-| Loudness normalization (LUFS) | Implemented, opt-in (2026-10-22) | `experimental/loudness.py` via `pyloudnorm`, default target -16 LUFS, with a second limiter pass for safety. Not promoted; current peak-normalize stays the default. |
+| Corrective/mud-cut EQ | Default (2026-12-05) | `stages/eq.py`'s `mud_cut_eq`, 260 Hz -3 dB in `voice_chain.py`. |
+| Presence/air EQ | Default (2026-12-05) | `stages/eq.py`'s `presence_eq`/`air_shelf_eq`, +2.5 dB at 3.2 kHz and +2 dB from 10 kHz in `voice_chain.py`. |
+| De-essing | Default (2026-12-05); have in SoundCraft (validated good 2026-10-22) | `stages/de_esser.py`, split-band dynamics reusing `filters.compress_audio`. |
+| Compression | Default gentle 2.5:1 at -24 dB on a -23 LUFS working level (2026-12-05); classic 4:1 under `--chain classic`; have in SoundCraft (validated good) | See `voice_chain.py` and `Investigation/pedalboard_Dsp_Comparison.md`. |
+| Limiting | Default true-peak limiter to -1 dBTP (2026-12-05, `stages/true_peak.py`); sample-peak limiter in the classic chain; have in SoundCraft (as "maximizer") | The true-peak one detects on the 4x oversampled signal, where the sample-peak one let overs through. |
+| Loudness normalization (LUFS) | Default (2026-12-05) | `stages/loudness.py` via `pyloudnorm`, -16 LUFS unless `--target-lufs` says otherwise; the classic chain still peak-normalizes. |
 | Dereverb | Missing everywhere | Not attempted. podcast-audio-lab rated every dereverb tool it tried as "mediocre" except Resemble Enhance used as a strong denoiser first. |
 | Generative bandwidth restoration | Missing everywhere | What CrispVoice's Resemble Enhance stage does. Slow on CPU (minutes per minute of audio per podcast-audio-lab's own measurements) and has its own specific failure mode (sounding synthetic) with a specific fix (blend back original). A bigger, separate decision, not a quick add. |
 | Diagnosis of what is actually wrong with our recording | Done 2026-12-04 | Too hot, boomy, dark, mild hiss, full bandwidth; see `Investigation/Voice_Workflow/diagnosis.md`. |

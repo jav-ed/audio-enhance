@@ -6,7 +6,7 @@ What we have, what is missing against the [goal](goal.md), the options that diff
 
 - **Default chain** (`filters.py`): DeepFilterNet at full strength, 80 Hz high-pass (a true 80 Hz since the 2026-12-04 fix), 4:1 compressor at an absolute -10 dBFS, sample-peak limiter, peak-normalize to -1 dBFS. No EQ, no de-esser, no loudness target.
 - **Experimental stages** (`experimental/`): mud cut, presence, air, de-esser, gentler compressor, LUFS normalize. Tested and opt-in; the 66-variant toggle page from 2026-10-22 has no recorded listening verdict yet.
-- **SoundCraft backend** (`soundcraft.py`, `--filter-backend soundcraft`): high-pass, de-esser, compressor and maximizer through `soundcraft-cli` v0.21.0, judged good on 2026-10-22.
+- **SoundCraft backend** (`soundcraft.py`, then `--filter-backend soundcraft`, now `--chain soundcraft`): high-pass, de-esser, compressor and maximizer through `soundcraft-cli` v0.21.0, judged good on 2026-10-22.
 
 ## What is missing against the goal
 
@@ -32,6 +32,8 @@ What we have, what is missing against the [goal](goal.md), the options that diff
 **Option 4**, with option 6 as an optional benchmark. It is the only option that is built from a diagnosis of our own recording instead of general ranges, and that checks every goal criterion in code. A light saturator (from option 3) is the first thing to try if the listening test finds option 4 "clean but not warm enough".
 
 Once the listening test agrees, the candidate moves out of the Scratch render script into real code: a named preset or a `--profile` beside today's default, following the standing non-promotion rule in `Project_Manag/Live_Working/open_Issues.md`. It also needs a real oversampled true-peak limiter in `filters.py` in place of the render script's iterate-until-under loop.
+
+Done 2026-12-05, and the owner chose to make it the default rather than a profile beside it: `--chain voice` (`voice_chain.py`), with the limiter in `stages/true_peak.py`.
 
 ## Open questions for the owner
 

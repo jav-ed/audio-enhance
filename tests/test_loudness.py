@@ -4,7 +4,7 @@ import numpy as np
 import pyloudnorm as pyln
 
 from audio_enhancement.errors import EnhancementError
-from audio_enhancement.experimental.loudness import normalize_loudness
+from audio_enhancement.stages.loudness import normalize_loudness
 from audio_enhancement.filters import FloatWorkingAudio
 
 

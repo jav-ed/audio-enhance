@@ -1,6 +1,6 @@
 # Voice Workflow: Results (2026-12-04)
 
-The five candidates measured against the [goal](goal.md)'s criteria, the problems the measurements exposed in our own chain, and the listening verdict (pending). The files are rendered by `Scratch/Audio_Comparison/render_Workflow_Candidates.py` into `Scratch/Audio_Comparison/2026-12-04_Workflow/`. Its `index.html` is the listening page: a shared player that switches candidates at the same position, a blind mode, and the scorecard below. Scratch is disposable: the numbers worth keeping are on this page, and the script reproduces the audio. Since 2026-12-05 the script measures through `audio_enhancement.analysis`, so `audio-enhance analyze` on these files gives the same numbers.
+The five candidates measured against the [goal](goal.md)'s criteria, the problems the measurements exposed in our own chain, and the listening verdict (2026-12-05: E). The files are rendered by `Scratch/Audio_Comparison/render_Workflow_Candidates.py` into `Scratch/Audio_Comparison/2026-12-04_Workflow/`. Its `Compare/index.html` is the listening page, built by `audio-enhance compare` since 2026-12-05: a shared player that switches candidates at the same position, the waveform and loudness over time of each, a blind mode, and the scorecard below. The hand-written `index.html` beside it is the first version of that page, without waveforms; it also tells the story of the diagnosis. Scratch is disposable: the numbers worth keeping are on this page, and the script reproduces the audio. Since 2026-12-05 the script measures through `audio_enhancement.analysis`, so `audio-enhance analyze` on these files gives the same numbers.
 
 ## Candidates
 
@@ -22,7 +22,7 @@ The five candidates measured against the [goal](goal.md)'s criteria, the problem
 | 4 Loudness range (8 LU or less) | 4.5 | 3.4 | 3.0 | 4.0 | 3.4 |
 | 5a Integrated loudness (-16 plus or minus 0.5) | -10.0 fail | -15.7 (by chance) | -16.2 | -18.5 fail | -16.2 |
 | 5b True peak (-1.0 dBTP or lower) | +4.3 fail | +0.4 fail | +0.8 fail | -3.8 | -1.05 |
-| 6 Owner prefers it | pending | pending | pending | pending | pending |
+| 6 Owner prefers it | no | close second | not judged | not judged | **yes** |
 
 B and C are rendered with the fixed high-pass (2026-12-04). Before the fix, both lost 4.4 dB of body and failed criterion 2; B also landed at -16.9 LUFS. E passes every measured criterion. C now fails only on true peak, and B adds no clarity and has no loudness target: it lands at -15.7 LUFS only because peak-normalize happened to put it there. E's pause floor is about 6 dB higher than the full-strength denoisers. That is the deliberate price of capping DeepFilterNet's attenuation at 18 dB, and the pauses are the place to listen for it. Criterion 4 barely discriminates on this file, because the source is already even.
 
@@ -36,4 +36,6 @@ B and C are rendered with the fixed high-pass (2026-12-04). Before the fix, both
 
 ## Did we reach the goal?
 
-Measured: yes for E, on this one recording. Final: unknown until the owner's listening verdict fills row 6. Record it here, then promote or revise according to [Options](options.md).
+Measured: yes for E, on this one recording. Listened: yes. The owner's verdict on 2026-12-05: B and E both sound very good and are hard to tell apart, and E sounds better. So E meets every criterion, including 6.
+
+E also held up on four new takes recorded at different microphone gain settings (2026-12-05, [Gain levels](gain_Levels.md)): it passes every measured criterion on the gain-0 take, and fails only the pause floor where a take has no real pause. E is now the default `voice` chain in real code (2026-12-05), with an oversampled true-peak limiter. On the gain-0 take the real-code output matches the Scratch E in loudness, range, pauses and body; it is 0.8 dB less bright in 4.5-8.5 kHz, because the Scratch limiter changed gain sample by sample and added treble.
