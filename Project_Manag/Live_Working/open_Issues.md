@@ -37,7 +37,7 @@ Chain E is the default `voice` chain since 2026-12-05, with the channel-average 
 
 ## Noise model (2026-12-05)
 
-Decided by listening: DPDFNet-8, then a per-recording tone match, then a pause reducer, then chain E; see `Docs/Decisions/noise_Model.md`. Not built yet.
+Decided by listening: DPDFNet-8, then a per-recording tone match, then a pause reducer, then chain E without its mud cut; see `Docs/Decisions/noise_Model.md`. Not built yet.
 
 - **Build:** the new chain in Rust (DPDFNet-8 through `hushmic-denoiser`, tone match, pause reducer), checked against the chosen listening version. Then remove DeepFilterNet, PyTorch, libDF and the tract pin.
 - **Language check:** run an Arabic recitation take and a German take the same way.
