@@ -19,12 +19,6 @@ against it, not the definition itself.
   as a secondary, opt-in DSP backend: its built-in processors, a real scripting gotcha, the
   2026-10-22 listening verdict, its wiring into `src/audio_enhancement/soundcraft.py`, and
   the v0.15 to v0.21 release review (2026-12-04).
-- [Pedalboard and pyloudnorm DSP comparison](pedalboard_Dsp_Comparison.md): measured timing
-  and loudness numbers for the current hand-rolled chain versus Spotify's Pedalboard library
-  plus ITU-R BS.1770 loudness normalization, on real speech audio from this repo, and why it
-  was rejected after listening. Closed; kept flat rather than as its own subfolder since it is
-  one finished topic, not an ongoing one.
-- [Experimental Python chain](experimental_Python_Chain.md): the six missing/contested
-  stages from the filter overview, implemented as real, independently toggleable, opt-in
-  code (`src/audio_enhancement/experimental/`), plus the toggle-based comparison page used
-  to decide which ones earn their place.
+- [Rust port](Rust_Port/linker_Rust_Port.md): whether the voice chain should move from Python to Rust (2026-12-05), for speed and for reuse in other projects such as an Android app. Covers sample-level parity with the approved chain E, a benchmark of 1 to 30 minutes with memory, and the Rust and ONNX runtime options for DeepFilterNet. Start here for "why Rust" or "how fast is it".
+- [Noise model](Noise_Model/linker_Noise_Model.md): which AI model removes the noise inside the voice chain: DeepFilterNet 3 (today) against its successor DPDFNet, on our own takes (2026-12-05). Covers pause depth, treble, speed, the paper's 12-language test including Arabic and German, what HushMic reports, and the recommendation to switch once the listening test agrees. Start here for "which noise model and why".
+- [Earlier DSP alternatives](Dsp_Alternatives/linker_Dsp_Alternatives.md): the two finished 2026-10-22 comparisons that fed the voice workflow: Spotify's Pedalboard plus pyloudnorm against our chain (rejected after listening), and the six missing stages built as toggleable experimental code (now the default chain's stages).

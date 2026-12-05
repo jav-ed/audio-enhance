@@ -38,7 +38,7 @@ itself rather than trusting the file to already be mono.
 
 Confirmed good in the 2026-10-22 listening test (alongside the current pipeline; Pedalboard
 was rejected), on both the old-mic clip and, re-run afterward, the real new-microphone
-recording. Full numbers are in `../pedalboard_Dsp_Comparison.md`, since that file already owns
+recording. Full numbers are in `../Dsp_Alternatives/pedalboard_Dsp_Comparison.md`, since that file already owns
 the loudness-matching methodology this comparison depends on.
 
 ## Wired into the real CLI (2026-10-22)

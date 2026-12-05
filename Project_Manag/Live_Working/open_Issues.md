@@ -26,6 +26,22 @@ Chain E is the default `voice` chain since 2026-12-05, with the channel-average 
 - **Delivery loudness:** -16 LUFS or -14 LUFS for social media is still open. Upload one take unlisted to YouTube and read "Stats for nerds", content loudness; `--target-lufs -14` switches without a code change.
 - The classic chain keeps absolute thresholds and a sample-peak limiter; it is kept for comparison only.
 
+## Rust port (2026-12-05)
+
+`Rust/voice_dsp/` holds the voice chain in Rust with DeepFilterNet through libDF; see `Docs/Investigation/Rust_Port/linker_Rust_Port.md`.
+
+- **Decision pending:** replace the Python CLI with a Rust CLI (same commands, `--help`, man page, zsh completion, install with a symlink to the latest build), or keep Python and call the Rust core.
+- **Noise removal speed:** libDF's single stream is about 8 to 10 s per minute of audio on the laptop. The parallel path is about 3 s per minute but differs from the stream 49 dB below the voice. Next levers: ONNX Runtime instead of tract, and a listening check of one long parallel file.
+- **Memory:** 4.5 GB peak on 30 minutes. Only the two loudness measurements need the whole file, so blockwise processing could bring this far down.
+- Python's own compressor loop costs about 1.5 s per minute of audio and Python peaks at 16.4 GB on 30 minutes; a Rust core fixes both.
+
+## Noise model (2026-12-05)
+
+Decided by listening: DPDFNet-8, then a per-recording tone match, then a pause reducer, then chain E; see `Docs/Decisions/noise_Model.md`. Not built yet.
+
+- **Build:** the new chain in Rust (DPDFNet-8 through `hushmic-denoiser`, tone match, pause reducer), checked against the chosen listening version. Then remove DeepFilterNet, PyTorch, libDF and the tract pin.
+- **Language check:** run an Arabic recitation take and a German take the same way.
+
 ## Compatibility and experiments
 
 - Remove `main.py` after operators no longer need the temporary `python main.py` compatibility path.

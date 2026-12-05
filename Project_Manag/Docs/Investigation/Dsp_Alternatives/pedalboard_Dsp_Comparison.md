@@ -46,7 +46,7 @@ two hand-written loops are effectively the entire runtime cost.
 ## Re-run on the real new-microphone recording (2026-10-22)
 
 Repeated the comparison on `5_Amplification_Check.wav` (extracted from the new microphone's
-own test footage, see `Soundcraft/integration.md`), not the old-mic `test.wav`. The raw
+own test footage, see `../Soundcraft/integration.md`), not the old-mic `test.wav`. The raw
 extraction clipped slightly (peak 1.0246, +0.21 dBFS over digital zero) and was rejected by
 `AudioBuffer`'s hard validation as designed at the time (since 2026-12-04, float input above 0 dBFS is fitted to full scale on read instead; see `Architecture/audio_Pipeline.md`); trimmed by -0.71 dB before anything else so all
 four variants below start from the same safe, unclipped source.
