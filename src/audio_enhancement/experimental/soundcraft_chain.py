@@ -6,7 +6,7 @@ plugin, so the loudness-normalize tail reuses the exact same Python code as chai
 own chain, keeping that one stage identical across both engines for a fair comparison.
 Separate from soundcraft.py's apply_soundcraft_chain (the production, fixed
 `--chain soundcraft` chain): that one always includes a de-esser and is not
-touched by this module. See Project_Manag/Docs/Investigation/experimental_Python_Chain.md.
+touched by this module. See Project_Manag/Docs/Investigation/Dsp_Alternatives/experimental_Python_Chain.md.
 """
 
 from __future__ import annotations

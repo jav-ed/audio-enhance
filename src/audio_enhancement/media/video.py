@@ -24,6 +24,9 @@ class VideoContext:
     sample_rate: int
     frame_rate_mode: str
     channels: int
+    # The enhanced track is encoded at this rate: the source's own quality, never
+    # more (a bigger file without a better sound) and never less.
+    audio_bit_rate: int
 
     @property
     def output_suffix(self) -> str:
@@ -40,7 +43,7 @@ def probe_video(path: Path) -> VideoContext:
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,codec_name,sample_rate,channels",
+            "stream=codec_type,codec_name,sample_rate,channels,bit_rate",
             "-of",
             "json",
             str(path),
@@ -82,7 +85,36 @@ def probe_video(path: Path) -> VideoContext:
         raise EnhancementError(f"Audio channel count is missing or malformed for '{path}': {channels!r}.")
 
     frame_rate_mode = _read_frame_rate_mode(path)
-    return VideoContext(path, codec, sample_rate, frame_rate_mode, channels)
+    bit_rate = _audio_bit_rate(path, audio_stream.get("bit_rate"))
+    return VideoContext(path, codec, sample_rate, frame_rate_mode, channels, bit_rate)
+
+
+def _audio_bit_rate(path: Path, reported: Any) -> int:
+    # MP4 and MOV report the stream's bit rate; MKV usually does not, so there it is
+    # measured: the audio packets' bytes over the stream's duration.
+    if reported is not None:
+        try:
+            return int(reported)
+        except (TypeError, ValueError) as error:
+            raise EnhancementError(f"Audio bit rate is malformed for '{path}': {reported!r}.") from error
+
+    probe = _run_json_command(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+         "packet=size,pts_time,duration_time", "-of", "json", str(path)],
+        purpose=f"measuring the audio bit rate of '{path}'",
+    )
+    packets = probe.get("packets")
+    if not isinstance(packets, list) or not packets:
+        raise EnhancementError(f"ffprobe found no audio packets to measure the bit rate of '{path}'.")
+    try:
+        total_bytes = sum(int(packet["size"]) for packet in packets)
+        start = float(packets[0]["pts_time"])
+        end = float(packets[-1]["pts_time"]) + float(packets[-1]["duration_time"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise EnhancementError(f"ffprobe returned malformed audio packets for '{path}': {error}") from error
+    if end <= start:
+        raise EnhancementError(f"Audio stream of '{path}' has no duration to measure a bit rate over.")
+    return round(total_bytes * 8 / (end - start))
 
 
 def read_video_audio(context: VideoContext) -> AudioBuffer:
@@ -188,11 +220,11 @@ def write_video(path: Path, context: VideoContext, audio: AudioBuffer) -> None:
         "copy",
         "-c:a",
         context.audio_codec,
-        # The camera's own rate. FFmpeg's AAC default for mono is about 70 kbps: it
+        # The source's own rate. FFmpeg's AAC default for mono is about 70 kbps: it
         # dulls the voice and its overshoot lifted a -1.0 dBTP chain output to
         # -0.25 dBTP. At 192 kbps and up the overshoot measured 0.01 dB (2026-12-05).
         "-b:a",
-        "256k",
+        str(context.audio_bit_rate),
         "-ac",
         "1",
         "-channel_layout",

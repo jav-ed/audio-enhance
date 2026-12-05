@@ -73,7 +73,7 @@ Its value here is methodology, not its specific chain:
   own new-mic recording yet; see the open item below.
 - **Loudness-match everything before listening**, every time, because louder always sounds
   better and will fool you. This matches what the DSP investigation already does (see
-  `Investigation/pedalboard_Dsp_Comparison.md`'s safe-shared-target fix).
+  `Investigation/Dsp_Alternatives/pedalboard_Dsp_Comparison.md`'s safe-shared-target fix).
 - **Render each layer of the chain separately** so you can hear which stages actually earn
   their place. Their own finding: two of their seven filter stages barely did anything.
 - **An objective naturalness score (UTMOS) can fail to discriminate** between real options; it
@@ -97,7 +97,7 @@ lessons from their own tuning:
    emits peaks above digital full scale, and encoding without normalization hard-clips them
    into audible crackle; spectral averages never showed it, only waveform peaks did. This is
    the same failure mode the DSP investigation already hit twice on real audio (see
-   `Investigation/pedalboard_Dsp_Comparison.md`'s clipping catch and the raw +0.21 dBFS source
+   `Investigation/Dsp_Alternatives/pedalboard_Dsp_Comparison.md`'s clipping catch and the raw +0.21 dBFS source
    clip), from an unrelated project. It is a recurring trap, not a one-off.
 2. **A numerically accurate EQ match sounded worse.** A 28-band FIR filter matched to the
    reference within +-1 dB sounded "phasey and smeared" from FIR ringing. Gentle low-order
@@ -141,7 +141,7 @@ answer to a mediocre source recording.
 | Corrective/mud-cut EQ | Default (2026-12-05) | `stages/eq.py`'s `mud_cut_eq`, 260 Hz -3 dB in `voice_chain.py`. |
 | Presence/air EQ | Default (2026-12-05) | `stages/eq.py`'s `presence_eq`/`air_shelf_eq`, +2.5 dB at 3.2 kHz and +2 dB from 10 kHz in `voice_chain.py`. |
 | De-essing | Default (2026-12-05); have in SoundCraft (validated good 2026-10-22) | `stages/de_esser.py`, split-band dynamics reusing `filters.compress_audio`. |
-| Compression | Default gentle 2.5:1 at -24 dB on a -23 LUFS working level (2026-12-05); classic 4:1 under `--chain classic`; have in SoundCraft (validated good) | See `voice_chain.py` and `Investigation/pedalboard_Dsp_Comparison.md`. |
+| Compression | Default gentle 2.5:1 at -24 dB on a -23 LUFS working level (2026-12-05); classic 4:1 under `--chain classic`; have in SoundCraft (validated good) | See `voice_chain.py` and `Investigation/Dsp_Alternatives/pedalboard_Dsp_Comparison.md`. |
 | Limiting | Default true-peak limiter to -1 dBTP (2026-12-05, `stages/true_peak.py`); sample-peak limiter in the classic chain; have in SoundCraft (as "maximizer") | The true-peak one detects on the 4x oversampled signal, where the sample-peak one let overs through. |
 | Loudness normalization (LUFS) | Default (2026-12-05) | `stages/loudness.py` via `pyloudnorm`, -16 LUFS unless `--target-lufs` says otherwise; the classic chain still peak-normalizes. |
 | Dereverb | Missing everywhere | Not attempted. podcast-audio-lab rated every dereverb tool it tried as "mediocre" except Resemble Enhance used as a strong denoiser first. |

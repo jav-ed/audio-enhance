@@ -72,7 +72,7 @@ Both chains start the same way: mono conversion (one channel is flattened, two a
 | `denoise.py` | Lazy CPU-only DeepFilterNet loading, sample-rate round trips and the optional attenuation cap. |
 | `filters.py` | High-pass, compression, limiting, and peak normalization: the classic chain, and the high-pass and compressor the voice chain reuses. |
 | `soundcraft.py` | Experimental secondary chain, opt-in only (`--chain soundcraft`); shells out to `soundcraft-cli`. Still under evaluation, see `Project_Manag/Docs/Investigation/`. |
-| `experimental/` | The toggleable research chain built from `stages/` (see `Project_Manag/Docs/Investigation/experimental_Python_Chain.md`) and `soundcraft_chain.py`, which renders the same stages through soundcraft-cli's plugins for engine comparisons. Neither is a CLI option. |
+| `experimental/` | The toggleable research chain built from `stages/` (see `Project_Manag/Docs/Investigation/Dsp_Alternatives/experimental_Python_Chain.md`) and `soundcraft_chain.py`, which renders the same stages through soundcraft-cli's plugins for engine comparisons. Neither is a CLI option. |
 | `analysis/` | Measurement only, never processing: `audio-enhance analyze` and the goal checks. See [analysis.md](analysis.md). |
 | `compare/` | The listening page for several versions (`audio-enhance compare`), built on `analysis/`. See [comparison.md](comparison.md). |
 | `media/audio.py` | Normalized buffer contract plus WAV reading (fitted for processing, or level-preserving for analysis) and atomic writing. |
