@@ -17,7 +17,7 @@ pub fn integrated_lufs(samples: &[f64], sample_rate: f64) -> Result<f64> {
             samples.len() as f64 / sample_rate
         )));
     }
-    let weighted = sos_filter(&k_weighting(sample_rate), samples);
+    let weighted = k_weighted(samples, sample_rate);
 
     let duration = samples.len() as f64 / sample_rate;
     let block_count =
@@ -59,6 +59,11 @@ pub fn integrated_lufs(samples: &[f64], sample_rate: f64) -> Result<f64> {
 pub fn normalize(samples: &[f64], sample_rate: f64, target_lufs: f64) -> Result<Vec<f64>> {
     let gain = 10f64.powf((target_lufs - integrated_lufs(samples, sample_rate)?) / 20.0);
     Ok(samples.iter().map(|x| x * gain).collect())
+}
+
+/// The BS.1770 K-weighted signal, which loudness range and loudness curves build on.
+pub fn k_weighted(samples: &[f64], sample_rate: f64) -> Vec<f64> {
+    sos_filter(&k_weighting(sample_rate), samples)
 }
 
 fn mean(values: &[f64]) -> f64 {

@@ -1,15 +1,21 @@
-//! The voice chain of `audio-enhance` (chain E, the default since 2026-12-05) as a
-//! dependency-light Rust library, so other projects (an Android app through JNI, a
-//! Python CLI through bindings) can reuse it.
+//! The voice chain of `audio-enhance` as a Rust library, so other projects (an
+//! Android app through JNI, a CLI) can reuse it. The chain was chosen by listening on
+//! 2026-12-05 (`Project_Manag/Docs/Decisions/noise_Model.md`):
 //!
-//! Every stage is a port of the Python stage of the same name in
-//! `src/audio_enhancement/` and must give the same numbers; `voice_chain.rs` holds
-//! the order and the values. All processing is mono `f64`, like the Python chain.
+//! 1. `voice_chain::level_for_processing`: one working loudness.
+//! 2. `denoise`: DPDFNet-8, attenuation capped.
+//! 3. `restore`: tone match, then the pause reducer.
+//! 4. `voice_chain::apply_voice_chain`: chain E without its mud cut.
+//!
+//! The DSP stages are ports of the Python stages of the same name in
+//! `src/audio_enhancement/` of the former Python CLI (removed 2026-12-05, in git history) and gave the same numbers. All processing is mono `f64`.
 
 pub mod dynamics;
 pub mod error;
 pub mod filters;
 pub mod loudness;
+pub mod restore;
+pub mod spectral;
 pub mod true_peak;
 pub mod voice_chain;
 pub mod wav;

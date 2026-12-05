@@ -1,4 +1,4 @@
-//! WAV in and out with the Python adapter's rules (`media/audio.py`): integers map
+//! WAV in and out with the former Python adapter's rules (`media/audio.py`, in git history): integers map
 //! to [-1, 1] by the format's largest magnitude, two channels are averaged, float
 //! input above full scale is scaled down to exactly full scale, output is mono f32.
 
@@ -14,7 +14,18 @@ pub struct MonoAudio {
     pub sample_rate: u32,
 }
 
+/// Read for processing: float input above full scale is fitted to full scale.
 pub fn read_mono(path: &Path) -> Result<MonoAudio> {
+    let audio = read_mono_level_preserving(path)?;
+    Ok(MonoAudio {
+        samples: fit_headroom(audio.samples, &path.display().to_string())?,
+        sample_rate: audio.sample_rate,
+    })
+}
+
+/// Read at the stored level: a hot float WAV keeps its overs, so analysis can report
+/// its real loudness and true peak.
+pub fn read_mono_level_preserving(path: &Path) -> Result<MonoAudio> {
     let fail = |error: hound::Error| {
         DspError::new(format!(
             "Could not read WAV file '{}': {error}",
@@ -37,31 +48,42 @@ pub fn read_mono(path: &Path) -> Result<MonoAudio> {
                 .map_err(fail)?
         }
     };
-    let samples: Vec<f32> = match spec.channels {
-        1 => interleaved,
-        2 => interleaved
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|[left, right]| (left + right) / 2.0)
-            .collect(),
-        count => {
-            return Err(DspError::new(format!(
-                "Only mono and stereo inputs are supported; '{}' has {count} channels.",
-                path.display()
-            )))
-        }
-    };
+    let source = path.display().to_string();
+    let samples = mix_to_mono(&interleaved, spec.channels as usize, &source)?;
     if samples.is_empty() {
         return Err(DspError::new(format!(
-            "WAV file '{}' contains no samples.",
-            path.display()
+            "WAV file '{source}' contains no samples."
         )));
     }
+    require_plausible_peak(&samples, &source)?;
     Ok(MonoAudio {
-        samples: fit_headroom(samples, path)?,
+        samples,
         sample_rate: spec.sample_rate,
     })
+}
+
+/// Average the channels: the one mixdown for WAV, video and analysis. An average keeps
+/// the level of a dual-mono recording; FFmpeg's `-ac 1` would make it 3 dB hotter.
+pub fn mix_to_mono(interleaved: &[f32], channels: usize, source: &str) -> Result<Vec<f32>> {
+    match channels {
+        1 => Ok(interleaved.to_vec()),
+        2 => {
+            let (frames, rest) = interleaved.as_chunks::<2>();
+            if !rest.is_empty() {
+                return Err(DspError::new(format!(
+                    "'{source}' holds {} samples, not a whole number of stereo frames.",
+                    interleaved.len()
+                )));
+            }
+            Ok(frames
+                .iter()
+                .map(|[left, right]| (left + right) / 2.0)
+                .collect())
+        }
+        count => Err(DspError::new(format!(
+            "Only mono and stereo inputs are supported; '{source}' has {count} channels."
+        ))),
+    }
 }
 
 pub fn write_mono_f32(path: &Path, audio: &MonoAudio) -> Result<()> {
@@ -90,23 +112,29 @@ pub fn write_mono_f32(path: &Path, audio: &MonoAudio) -> Result<()> {
     writer.finalize().map_err(fail)
 }
 
-fn fit_headroom(samples: Vec<f32>, path: &Path) -> Result<Vec<f32>> {
+/// Scale float audio that peaks above 0 dBFS down to exactly full scale. Every chain
+/// re-targets the level afterwards, so this gain is not audible in the result.
+pub fn fit_headroom(samples: Vec<f32>, source: &str) -> Result<Vec<f32>> {
+    let peak = require_plausible_peak(&samples, source)?;
+    if peak <= 1.0 {
+        return Ok(samples);
+    }
+    Ok(samples.into_iter().map(|x| x / peak).collect())
+}
+
+/// The sample peak; fails on NaN, infinity or a peak no recording can have.
+pub fn require_plausible_peak(samples: &[f32], source: &str) -> Result<f32> {
     if !samples.iter().all(|x| x.is_finite()) {
         return Err(DspError::new(format!(
-            "Audio in '{}' contains NaN or infinite sample values.",
-            path.display()
+            "Audio in '{source}' contains NaN or infinite sample values."
         )));
     }
     let peak = samples.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
     if peak > MAX_PLAUSIBLE_FLOAT_PEAK {
         return Err(DspError::new(format!(
-            "Float audio in '{}' peaks at {peak:.1}, above the plausible +24 dBFS for a recording. \
-             The samples are likely mis-encoded (integer-scaled values stored as float).",
-            path.display()
+            "Float audio in '{source}' peaks at {peak:.1}, above the plausible +24 dBFS for a recording. \
+             The samples are likely mis-encoded (integer-scaled values stored as float)."
         )));
     }
-    if peak <= 1.0 {
-        return Ok(samples);
-    }
-    Ok(samples.into_iter().map(|x| x / peak).collect())
+    Ok(peak)
 }

@@ -1,10 +1,12 @@
-//! The voice chain (chain E). Port of `src/audio_enhancement/voice_chain.py`, which
-//! holds the reason for every value; change a value there and here together.
+//! The voice chain: chain E, chosen by listening on 2026-12-05, without its mud cut
+//! (dropped the same day: on the gain-0 reference take it deepened a natural dip at
+//! 250 Hz and took warmth).
 //!
-//! It runs in two parts around the denoiser:
+//! It runs around the denoiser:
 //! 1. `level_for_processing`: one working loudness, so every threshold after it
 //!    means the same for a quiet or a hot take.
-//! 2. DeepFilterNet with its attenuation capped (`denoise`, optional).
+//! 2. DPDFNet-8 (or the faster DPDFNet-2) with its attenuation capped (`denoise`),
+//!    then `restore`.
 //! 3. `apply_voice_chain`: tone, dynamics, delivery level.
 
 use crate::dynamics::{compress, de_ess, Compressor};
@@ -13,7 +15,11 @@ use crate::filters::{butterworth, eq, sos_filter};
 use crate::{loudness, true_peak};
 
 pub const WORKING_LUFS: f64 = -23.0;
+// A full-strength denoise sounded "watery" in prior art (CrispVoice); 18 dB still drops
+// the pauses well down while leaving word endings and breaths intact.
 pub const DENOISE_ATTENUATION_LIMIT_DB: f32 = 18.0;
+// -16 LUFS mono: Apple Podcasts' target, and about -13 LUFS once a platform plays it on
+// two speakers, at or above YouTube's -14. See Voice_Workflow/gain_Levels.md and goal.md.
 pub const DELIVERY_LUFS: f64 = -16.0;
 pub const CEILING_DBTP: f64 = -1.0;
 const LIMITER_HOLD_MS: f64 = 5.0;
@@ -27,9 +33,10 @@ pub fn level_for_processing(samples: &[f32], sample_rate: f64) -> Result<Vec<f32
     Ok(leveled.into_iter().map(|x| x as f32).collect())
 }
 
-/// Expects audio at WORKING_LUFS (`level_for_processing` ran, then the denoiser).
+/// Expects audio at WORKING_LUFS (`level_for_processing` ran, then the denoiser and
+/// `restore`).
 pub fn apply_voice_chain(
-    samples: &[f32],
+    samples: &[f64],
     sample_rate: f64,
     target_lufs: f64,
     ceiling_dbtp: f64,
@@ -37,12 +44,13 @@ pub fn apply_voice_chain(
     validate(samples)?;
     // Each stage replaces `working`, so the previous buffer is freed at once; with
     // shadowing, a 10-minute take held every stage's copy (2.9 GB).
-    let mut working: Vec<f64> = samples.iter().map(|&x| x as f64).collect();
+    let mut working: Vec<f64> = samples.to_vec();
 
-    // Rumble only: 2nd-order Butterworth at 70 Hz keeps the chest of the voice.
+    // Every value traces back to a measured problem in our recordings, see
+    // Project_Manag/Docs/Investigation/Voice_Workflow/ (diagnosis.md, options.md, results.md).
+    // Rumble only: a gentle 2nd-order Butterworth at 70 Hz (-2 dB at 80 Hz, flat by
+    // 150 Hz) keeps the chest of the voice.
     working = sos_filter(&butterworth::high_pass(2, 70.0, sample_rate)?, &working);
-    // Corrective EQ before dynamics: 160-300 Hz was the loudest, boomy band.
-    working = eq::peaking(&working, sample_rate, 260.0, -3.0, 1.1)?;
     // Gentle leveling; the threshold assumes the working loudness above.
     let leveling = Compressor {
         threshold_db: -24.0,
@@ -54,20 +62,21 @@ pub fn apply_voice_chain(
     working = compress(&working, sample_rate, leveling)?;
     // De-ess after compression and before any treble boost.
     working = de_ess(&working, sample_rate, 4500.0, 8500.0, -36.0, 4.0)?;
-    // Clarity and air.
+    // Clarity and air: presence sat about 27 dB under the low-mids in the source.
     working = eq::peaking(&working, sample_rate, 3200.0, 2.5, 0.8)?;
     working = eq::high_shelf(&working, sample_rate, 10000.0, 2.0, 1.0)?;
-    // Deliver: loudness target first, then the true-peak ceiling.
+    // Deliver: loudness target first, then the true-peak ceiling, since a LUFS gain has
+    // no peak guarantee of its own.
     working = loudness::normalize(&working, sample_rate, target_lufs)?;
     working = true_peak::limit(&working, sample_rate, ceiling_dbtp, LIMITER_HOLD_MS)?;
     Ok(working.into_iter().map(|x| x as f32).collect())
 }
 
-fn validate(samples: &[f32]) -> Result<()> {
+fn validate<T: Copy + Into<f64>>(samples: &[T]) -> Result<()> {
     if samples.is_empty() {
         return Err(DspError::new("Voice chain input contains no samples."));
     }
-    if !samples.iter().all(|x| x.is_finite()) {
+    if !samples.iter().all(|&x| x.into().is_finite()) {
         return Err(DspError::new(
             "Voice chain input contains NaN or infinite values.",
         ));

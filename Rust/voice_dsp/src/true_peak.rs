@@ -1,5 +1,5 @@
 //! True peak: 4x oversampled peak detection and a limiter that holds a true-peak
-//! ceiling. Port of `stages/true_peak.py`, whose oversampling is SciPy's
+//! ceiling. Port of the Python `stages/true_peak.py` (in git history), whose oversampling is SciPy's
 //! `resample_poly(x, 4, 1)`: the same 81-tap Kaiser-windowed (beta 5) low-pass,
 //! computed here phase by phase so a long file never needs 4x its samples in memory.
 

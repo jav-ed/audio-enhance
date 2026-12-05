@@ -6,7 +6,7 @@ Findings:
 - DPDFNet removes more noise, but on its own it takes 2 to 6 dB from the voice above 600 Hz. The owner heard that as lost warmth.
 - A per-recording tone match gives the voice back fully. With a pause reducer after it, the owner chose DPDFNet-8 by ear over DeepFilterNet 3 with the same pause reducer.
 - DPDFNet was tested on 12 languages, among them Arabic and German.
-- It costs about 12 times the compute, which a parallel Rust chain absorbs.
+- It costs about 12 times the compute: in Rust about 3 minutes per 10 minutes of audio on the laptop, which is acceptable for a file tool ([Benchmark](../Rust_Port/benchmark.md)).
 - A review of chain E on the winner dropped its 260 Hz mud cut, which cut warmth from the reference take.
 
 The decision and its reasons are in [Noise model decision](../../Decisions/noise_Model.md).

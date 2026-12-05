@@ -1,122 +1,77 @@
-# Setup: uv Runtime and CLI Usage
+# Setup: Install, Update and Use audio-enhance
 
-uv is the only Python environment and package manager for this project. `.python-version` pins Python 3.12.14, `pyproject.toml` defines the installable CLI and dependency groups, and `uv.lock` fixes the complete resolution.
+`audio-enhance` is a Rust binary. One script builds it, installs it as a versioned copy with a symlink to the latest, downloads the two DPDFNet models once and checks their SHA-256, and writes the man pages and the zsh completion. Updating is the same script after a `git pull`.
 
 ## Requirements
 
-- uv 0.12.5 or newer.
-- A Rust toolchain when installing the denoise extra. DeepFilterNet 0.5.6 permits Python 3.12 but publishes native `deepfilterlib` wheels only through Python 3.11, so uv builds it from source.
-- `ffmpeg`, `ffprobe`, and `mediainfo` on `PATH` for video processing.
+- A Rust toolchain (`cargo`), `git`, `curl` and `sha256sum`.
+- For videos: `ffmpeg`, `ffprobe` and `mediainfo` on `PATH`.
+- Nothing else: ONNX Runtime is linked into the binary at build time (`ort`'s `download-binaries`), so no system library is needed.
 
-The PyTorch CPU index is configured in `pyproject.toml`; uv should not resolve CUDA or NVIDIA packages.
+## Install and update
 
-## Install
-
-Core WAV and video processing without DeepFilterNet:
+From the repository root:
 
 ```bash
-uv sync
+Rust/audio_enhance/install.sh
 ```
 
-Full processing with DeepFilterNet:
+It does, in order:
+
+1. `cargo build --release --locked` of `Rust/audio_enhance`.
+2. Copies the binary to `~/.local/share/audio-enhance/versions/<version>-<commit>/` and points `~/.local/bin/audio-enhance` at it. A build with uncommitted changes gets a timestamp in its folder name. The 3 newest versions stay for rollback; older ones are removed.
+3. Downloads `dpdfnet8_48khz_hr.onnx` and `dpdfnet2_48khz_hr.onnx` (Ceva's Hugging Face repository, pinned to one commit) into `~/.local/share/audio-enhance/models/`, only if they are missing, and checks each SHA-256. A wrong file stops the install.
+4. Writes the man pages to `~/.local/share/man/man1/` and the zsh completion to Oh My Zsh's `custom/completions/` (or `~/.local/share/zsh/site-functions/`, printing the `fpath` line to add).
+
+`$XDG_DATA_HOME` replaces `~/.local/share` when set. `~/.local/bin` must be on `PATH`. Open a new terminal for the completion.
+
+To update: `git pull`, then run the script again. To roll back, point the symlink at an older version:
 
 ```bash
-uv sync --extra denoise
+ls ~/.local/share/audio-enhance/versions/
+ln -sfn ~/.local/share/audio-enhance/versions/<folder>/audio-enhance ~/.local/bin/audio-enhance
 ```
 
-The first denoise run may download the default DeepFilterNet model into its user cache. Missing packages, build tools, or model initialization are hard errors.
+The checksums and URLs live in one place, `Rust/voice_dsp/src/denoise.rs` (`Model`); the script reads them from the binary (`audio-enhance models`, a hidden command).
 
-## Global command and zsh completion
-
-The [launcher](../../../Shell/audio-enhance) runs this checkout through `uv run --project`, with the locked dependencies and denoise extra. It preserves the caller's working directory, so relative input and output paths refer to the directory where the command is entered. Source edits apply directly; keep the checkout in place or update the installed links after moving it.
-
-From the repository root, install the command for the current user:
+## Use
 
 ```bash
-mkdir -p "$HOME/.local/bin"
-ln -s "$PWD/Shell/audio-enhance" "$HOME/.local/bin/audio-enhance"
+audio-enhance ./voice.wav --denoise
+audio-enhance ./0.mp4 --denoise --fast
+audio-enhance video ./Videos --denoise
+audio-enhance audio ./Recordings --no-denoise --output ./Done
 ```
 
-`$HOME/.local/bin` must be on `PATH`. For the existing Oh My Zsh setup, install the [completion function](../../../Shell/_audio-enhance) in its custom completion directory:
+- Without `audio` or `video`, the input must be one existing supported file; its extension picks the mode. Folders need `audio` (WAV files) or `video` (videos); subfolders are not scanned.
+- `--denoise` or `--no-denoise` is required. `--fast` uses DPDFNet-2, 2 to 3 times faster than DPDFNet-8 (10 minutes in 90 s instead of about 3 minutes); see [Noise model decision](../Decisions/noise_Model.md).
+- Output goes to `1_Edit/` beside the input unless `--output` is given. Existing outputs are never overwritten. Sources stay unless `--delete-source` is given.
+- `--target-lufs -14` delivers louder, for example for a platform that plays at -14 LUFS.
+- Denoising needs 48 kHz audio. Videos are decoded at 48 kHz automatically; a WAV at another rate fails with the FFmpeg command to convert it.
+
+Measure results against the voice-workflow goal, without changing any file ([analysis.md](../Architecture/analysis.md)):
 
 ```bash
-mkdir -p "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/completions"
-ln -s "$PWD/Shell/_audio-enhance" "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/completions/_audio-enhance"
+audio-enhance analyze 1_Edit/voice.wav --reference voice.wav
 ```
 
-Open a new terminal, or enable completion in the current zsh session:
-
-```zsh
-autoload -Uz _audio-enhance
-compdef _audio-enhance audio-enhance
-```
-
-Tab completes a single-file path or `audio` / `video` / `analyze` / `compare`, then flags and input paths; after `analyze` or `compare` it offers that command's own flags and several files. `--output` completes directories; selecting `--denoise` or `--no-denoise` excludes the opposite flag from suggestions. Keep the completion function aligned when changing CLI options.
-
-For example, from the directory containing a recording:
+Build a listening page for several versions, then open it ([comparison.md](../Architecture/comparison.md)):
 
 ```bash
-audio-enhance ./0.mp4 --denoise
+audio-enhance compare 1_Edit/a.wav 1_Edit/b.wav --reference voice.wav --out Compare
+xdg-open Compare/index.html
 ```
 
-The default output is in that input's `1_Edit` directory. Sources are retained unless `--delete-source` is explicitly passed.
+Help: `audio-enhance --help` (and `audio-enhance <command> --help`), or `man audio-enhance`, `man audio-enhance-analyze`, and so on.
 
-Without `audio` or `video`, the input must be one existing supported file; its extension determines the processing mode. For folders, use `audio-enhance video ./Videos --denoise` or `audio-enhance audio ./Recordings --denoise`. Only the chosen type is processed, without scanning subdirectories. Explicit modes also accept a single file.
+## Recording and Audacity export
 
-## Audacity export contract
-
-Export processing masters as:
-
-- WAV;
-- 32-bit float;
-- 48,000 Hz when the project already uses 48 kHz;
-- mono for a single voice microphone.
-
-Float samples above the normalized `[-1, 1]` range are rejected. Reduce peaks below 0 dBFS in Audacity before export instead of relying on silent normalization during input.
-
-## Run
-
-Process one WAV or a directory of immediate WAV children:
-
-```bash
-uv run --extra denoise audio-enhance audio /path/to/recordings --denoise
-```
-
-Process videos without denoising:
-
-```bash
-uv run audio-enhance video /path/to/videos --no-denoise
-```
-
-Choose another output directory:
-
-```bash
-uv run --extra denoise audio-enhance audio /path/to/recordings --denoise --output /path/to/output
-```
-
-Source deletion is never implicit. Add `--delete-source` only when the finalized output has been independently checked and deletion is intended.
-
-Measure results against the voice-workflow goal, without changing any file:
-
-```bash
-uv run audio-enhance analyze /path/to/1_Edit/voice.wav --reference /path/to/voice.wav
-```
-
-It prints loudness, true peak, loudness range, pause floor, tonal balance against the original, and which goal criteria fail. `--json` gives the same as JSON. See `Architecture/analysis.md`.
-
-Build a listening page with waveforms for several versions, then open it:
-
-```bash
-uv run audio-enhance compare /path/to/1_Edit/a.wav /path/to/1_Edit/b.wav --reference /path/to/voice.wav --out /path/to/Compare
-xdg-open /path/to/Compare/index.html
-```
-
-See `Architecture/comparison.md`.
+Record at gain 0 with the microphone pointed at the mouth ([gain levels](../Investigation/Voice_Workflow/gain_Levels.md)). Export processing masters as WAV, 32-bit float, 48,000 Hz, mono for a single voice microphone.
 
 ## Verify the repository
 
 ```bash
-uv run python -m unittest discover -s tests -v
-uv run pyright
-uv run audio-enhance --help
+cargo clippy --release --workspace --manifest-path Rust/Cargo.toml
+cargo test --release --workspace --manifest-path Rust/Cargo.toml
+audio-enhance --help
 ```

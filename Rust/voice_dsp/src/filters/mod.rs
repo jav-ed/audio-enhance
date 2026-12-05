@@ -3,6 +3,7 @@
 
 pub mod butterworth;
 pub mod eq;
+pub mod moving;
 pub mod sos;
 
 pub use sos::{sos_filter, Section};

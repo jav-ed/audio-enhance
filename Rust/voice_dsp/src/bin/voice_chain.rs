@@ -1,7 +1,8 @@
-//! `voice-chain INPUT.wav OUTPUT.wav [--denoise] [--target-lufs LUFS]`
+//! `voice-chain INPUT.wav OUTPUT.wav [--denoise --model MODEL.onnx] [--target-lufs LUFS]`
 //!
 //! Runs the voice chain on one WAV file and prints each step's time as JSON to
-//! stderr, for comparing against the Python chain (quality and speed).
+//! stderr, for comparing against the Python renders (quality and speed). With
+//! `--denoise`, DPDFNet-8 runs, then tone match and the pause reducer.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -9,14 +10,16 @@ use std::time::Instant;
 
 use voice_dsp::voice_chain::{self, CEILING_DBTP, DELIVERY_LUFS};
 use voice_dsp::wav::{self, MonoAudio};
-use voice_dsp::DspError;
+use voice_dsp::{restore, DspError};
 
-const USAGE: &str = "usage: voice-chain INPUT.wav OUTPUT.wav [--denoise] [--target-lufs LUFS]";
+const USAGE: &str =
+    "usage: voice-chain INPUT.wav OUTPUT.wav [--denoise --model MODEL.onnx] [--target-lufs LUFS]";
 
 struct Arguments {
     input: PathBuf,
     output: PathBuf,
-    denoise: bool,
+    // Some(model) when denoising.
+    model: Option<PathBuf>,
     target_lufs: f64,
 }
 
@@ -41,16 +44,26 @@ fn run() -> Result<(), DspError> {
     let rate = audio.sample_rate as f64;
 
     let start = Instant::now();
-    let mut samples = voice_chain::level_for_processing(&audio.samples, rate)?;
+    let leveled = voice_chain::level_for_processing(&audio.samples, rate)?;
     timed("level", start);
+    let mut working: Vec<f64> = leveled.iter().map(|&x| x as f64).collect();
 
-    if arguments.denoise {
-        samples = denoise(&samples, audio.sample_rate as usize, &mut timed)?;
+    if let Some(model) = &arguments.model {
+        let denoised = denoise(&leveled, audio.sample_rate, model, &mut timed)?;
+        let start = Instant::now();
+        let denoised: Vec<f64> = denoised.into_iter().map(|x| x as f64).collect();
+        working = restore::tone_match::tone_match(&working, &denoised, rate)?;
+        working = restore::pause_reducer::reduce_pauses(
+            &working,
+            rate,
+            restore::pause_reducer::DEPTH_DB,
+        )?;
+        timed("restore", start);
     }
 
     let start = Instant::now();
     let samples =
-        voice_chain::apply_voice_chain(&samples, rate, arguments.target_lufs, CEILING_DBTP)?;
+        voice_chain::apply_voice_chain(&working, rate, arguments.target_lufs, CEILING_DBTP)?;
     timed("chain", start);
 
     let start = Instant::now();
@@ -74,18 +87,38 @@ fn run() -> Result<(), DspError> {
 #[cfg(feature = "denoise")]
 fn denoise(
     samples: &[f32],
-    sample_rate: usize,
+    sample_rate: u32,
+    model: &std::path::Path,
     timed: &mut impl FnMut(&'static str, Instant),
 ) -> Result<Vec<f32>, DspError> {
     let start = Instant::now();
-    let denoiser = voice_dsp::denoise::Denoiser::new(voice_chain::DENOISE_ATTENUATION_LIMIT_DB)?;
+    let denoiser = voice_dsp::denoise::Denoiser::new(
+        voice_dsp::denoise::Model::Dpdfnet8,
+        model,
+        voice_chain::DENOISE_ATTENUATION_LIMIT_DB,
+    )?;
     timed("model_load", start);
     let start = Instant::now();
-    let cores = std::thread::available_parallelism().map_or(1, |count| count.get());
+    // Benchmark switches: VOICE_CHAIN_STREAM for the single stream an app would use,
+    // VOICE_CHAIN_SEGMENTS and VOICE_CHAIN_WARM_UP to measure the parallel joins.
+    let number = |name: &str, default: f64| -> Result<f64, DspError> {
+        std::env::var(name).map_or(Ok(default), |value| {
+            value
+                .parse()
+                .map_err(|_| DspError::new(format!("{name} is not a number: '{value}'.")))
+        })
+    };
     let denoised = match std::env::var("VOICE_CHAIN_STREAM") {
-        // Benchmark switch: the single-stream path an app would use.
         Ok(_) => denoiser.process(samples, sample_rate)?,
-        Err(_) => denoiser.process_parallel(samples, sample_rate, cores)?,
+        Err(_) => denoiser.process_parallel(
+            samples,
+            sample_rate,
+            number(
+                "VOICE_CHAIN_SEGMENTS",
+                voice_dsp::denoise::segments_for(samples.len()) as f64,
+            )? as usize,
+            number("VOICE_CHAIN_WARM_UP", voice_dsp::denoise::WARM_UP_SECONDS)?,
+        )?,
     };
     timed("denoise", start);
     Ok(denoised)
@@ -94,7 +127,8 @@ fn denoise(
 #[cfg(not(feature = "denoise"))]
 fn denoise(
     _: &[f32],
-    _: usize,
+    _: u32,
+    _: &std::path::Path,
     _: &mut impl FnMut(&'static str, Instant),
 ) -> Result<Vec<f32>, DspError> {
     Err(DspError::new(
@@ -104,11 +138,17 @@ fn denoise(
 
 fn parse(raw: Vec<String>) -> Result<Arguments, DspError> {
     let mut positional = Vec::new();
-    let (mut denoise, mut target_lufs) = (false, DELIVERY_LUFS);
+    let (mut denoise, mut model, mut target_lufs) = (false, None, DELIVERY_LUFS);
     let mut iterator = raw.into_iter();
     while let Some(argument) = iterator.next() {
         match argument.as_str() {
             "--denoise" => denoise = true,
+            "--model" => {
+                let value = iterator
+                    .next()
+                    .ok_or_else(|| DspError::new(format!("--model needs a path. {USAGE}")))?;
+                model = Some(PathBuf::from(value));
+            }
             "--target-lufs" => {
                 let value = iterator.next().ok_or_else(|| {
                     DspError::new(format!("--target-lufs needs a value. {USAGE}"))
@@ -126,10 +166,24 @@ fn parse(raw: Vec<String>) -> Result<Arguments, DspError> {
     let [input, output]: [PathBuf; 2] = positional
         .try_into()
         .map_err(|_| DspError::new(format!("Expected an input and an output WAV. {USAGE}")))?;
+    let model = match (denoise, model) {
+        (true, Some(model)) => Some(model),
+        (false, None) => None,
+        (true, None) => {
+            return Err(DspError::new(format!(
+                "--denoise needs --model MODEL.onnx. {USAGE}"
+            )))
+        }
+        (false, Some(_)) => {
+            return Err(DspError::new(format!(
+                "--model only applies with --denoise. {USAGE}"
+            )))
+        }
+    };
     Ok(Arguments {
         input,
         output,
-        denoise,
+        model,
         target_lufs,
     })
 }

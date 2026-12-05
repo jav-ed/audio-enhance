@@ -2,7 +2,10 @@
 
 External source and documentation checkouts live under the gitignored `/Repos/` folder. This manifest is the tracked source of truth for optional shallow clones used to inspect upstream implementation details.
 
-- **DeepFilterNet**: upstream source reference for denoising behavior, model integration, and release comparison. Production runtime imports the locked `deepfilternet` package from the uv environment and does not import this checkout.
+- **HushMic**: source of `hushmic-denoiser`, the Rust crate that runs DPDFNet for our chain (pinned to tag `v1.0.0` in `Rust/voice_dsp/Cargo.toml`, which builds from git, not from this clone). Useful for its model URLs and checksums (`packaging/flatpak/`), its engine comparison (`docs/comparison.md`) and the native engine.
+  - URL: https://github.com/Fovty/hushmic
+  - Clone: `git clone --depth 1 --branch v1.0.0 https://github.com/Fovty/hushmic.git Repos/hushmic`
+- **DeepFilterNet**: the noise model before 2026-12-05 (see `Decisions/noise_Model.md`); upstream reference only, nothing in the project uses it any more.
   - URL: https://github.com/Rikorose/DeepFilterNet
   - Clone: `git clone --depth 1 https://github.com/Rikorose/DeepFilterNet.git Repos/DeepFilterNet`
 - **soundcraft**: no clone under `Repos/` (removed). The source and the installed

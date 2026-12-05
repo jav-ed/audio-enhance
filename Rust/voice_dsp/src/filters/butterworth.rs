@@ -110,3 +110,35 @@ fn digital_sections(zeros: &[Complex64], poles: &[Complex64], gain: f64) -> Vec<
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::filters::sos_filter;
+
+    const RATE: f64 = 48_000.0;
+
+    fn gain_db(frequency_hz: f64) -> f64 {
+        let tone: Vec<f64> = (0..RATE as usize)
+            .map(|n| (2.0 * std::f64::consts::PI * frequency_hz * n as f64 / RATE).sin())
+            .collect();
+        let filtered = sos_filter(&high_pass(2, 70.0, RATE).unwrap(), &tone);
+        // Skip the first half second: the filter's start-up transient.
+        let rms = |x: &[f64]| (x.iter().map(|v| v * v).sum::<f64>() / x.len() as f64).sqrt();
+        let half = RATE as usize / 2;
+        20.0 * (rms(&filtered[half..]) / rms(&tone[half..])).log10()
+    }
+
+    // Guards the voice chain's rumble cut: an earlier "80 Hz" filter was really -12 dB
+    // at 150 Hz and took the voice's warmth, and nothing caught it.
+    #[test]
+    fn high_pass_cuts_rumble_and_keeps_the_voice() {
+        assert!(
+            (gain_db(70.0) + 3.0).abs() < 0.3,
+            "70 Hz: {}",
+            gain_db(70.0)
+        );
+        assert!(gain_db(150.0) > -0.6, "150 Hz: {}", gain_db(150.0));
+        assert!(gain_db(30.0) < -12.0, "30 Hz: {}", gain_db(30.0));
+    }
+}

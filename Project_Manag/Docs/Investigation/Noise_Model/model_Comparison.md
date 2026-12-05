@@ -47,7 +47,7 @@ Seconds for the noise removal alone, on this laptop:
 | lvl_7 (41.0 s) | 1.0 | 7.6 | 19.8 |
 | Pause (37.2 s) | 1.0 | 7.8 | 19.9 |
 
-The `dpdfnet` package runs one frame at a time from a Python loop on one thread, so these are worst-case numbers. HushMic reports DPDFNet-8 at about 0.1 times real time on one core with the authors' native C engine, and about 0.3 with ONNX Runtime. In a Rust CLI that splits the file across 10 cores, like our parallel path ([Benchmark](../Rust_Port/benchmark.md)), 10 minutes of audio would take roughly 6 to 20 s. For a file tool, speed does not decide between the models.
+The `dpdfnet` package runs one frame at a time from a Python loop on one thread, so these are worst-case numbers. HushMic reports DPDFNet-8 at about 0.1 times real time on one core with the authors' native C engine, and about 0.3 with ONNX Runtime. The hope that a Rust CLI splitting the file across 10 cores would need only 6 to 20 s for 10 minutes did not hold: measured, it takes about 3 minutes, because the 15 W laptop is bound by power and memory bandwidth, and the MX550 GPU is slower still ([Benchmark](../Rust_Port/benchmark.md)). For a file tool that is acceptable, so speed did not decide between the models.
 
 ## What the paper says
 
@@ -68,7 +68,7 @@ So it supports the choice, but it is the weakest of the three sources. The paper
 
 - **`hushmic-denoiser`:** a Rust crate. 48 kHz mono in, cleaned audio out, an attenuation limit, `Send`, on ONNX Runtime through `ort`. An optional `native` feature adds Ceva's C engine, which uses under half the CPU on x86-64.
 - **Install:** it is not on crates.io; use the git tag `v1.0.0`. It loads `libonnxruntime.so` at runtime unless ort's downloaded binaries are configured.
-- **What it replaces:** it would replace our libDF and tract code, including the tract `=0.21.4` pin.
+- **What it replaced:** our libDF and tract code, including the tract `=0.21.4` pin. The Rust chain now uses it ([Runtimes](../Rust_Port/runtimes.md)).
 
 ## The model alone takes part of the voice
 

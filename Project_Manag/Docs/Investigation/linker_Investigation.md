@@ -1,7 +1,9 @@
 # Investigation
 
 Sustained study of whether the enhancement DSP chain in `src/audio_enhancement/filters.py`
-is actually good, and what should replace or extend it. Started 2026-10-22 after measuring
+is actually good, and what should replace or extend it. Paths to Python code in these
+pages (`src/audio_enhancement/...`) point to the Python CLI that the Rust CLI replaced on
+2026-12-05; they are in git history. Started 2026-10-22 after measuring
 that the hand-rolled compressor and limiter are slow and loudness-inconsistent on real
 speech. For what "good" even means here, see the domain definition in
 `Project_Manag/Docs/Descr/linker_Descr.md`; this area holds the tool-by-tool work that tests
@@ -19,6 +21,6 @@ against it, not the definition itself.
   as a secondary, opt-in DSP backend: its built-in processors, a real scripting gotcha, the
   2026-10-22 listening verdict, its wiring into `src/audio_enhancement/soundcraft.py`, and
   the v0.15 to v0.21 release review (2026-12-04).
-- [Rust port](Rust_Port/linker_Rust_Port.md): whether the voice chain should move from Python to Rust (2026-12-05), for speed and for reuse in other projects such as an Android app. Covers sample-level parity with the approved chain E, a benchmark of 1 to 30 minutes with memory, and the Rust and ONNX runtime options for DeepFilterNet. Start here for "why Rust" or "how fast is it".
+- [Rust port](Rust_Port/linker_Rust_Port.md): whether the voice chain should move from Python to Rust (2026-12-05), for speed and for reuse in other projects such as an Android app. Covers sample-level parity with the approved chain, the DPDFNet-8 benchmark (why more cores barely help and the GPU is slower), and why `hushmic-denoiser` runs the model (sherpa-onnx for Android). Start here for "why Rust" or "how fast is it".
 - [Noise model](Noise_Model/linker_Noise_Model.md): which AI model removes the noise inside the voice chain: DeepFilterNet 3 (today) against its successor DPDFNet, on our own takes (2026-12-05). Covers pause depth, treble, speed, the paper's 12-language test including Arabic and German, what HushMic reports, and the recommendation to switch once the listening test agrees. Start here for "which noise model and why".
 - [Earlier DSP alternatives](Dsp_Alternatives/linker_Dsp_Alternatives.md): the two finished 2026-10-22 comparisons that fed the voice workflow: Spotify's Pedalboard plus pyloudnorm against our chain (rejected after listening), and the six missing stages built as toggleable experimental code (now the default chain's stages).

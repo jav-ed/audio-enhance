@@ -1,16 +1,16 @@
 # Comparison: The Listening Page
 
-`src/audio_enhancement/compare/` builds a listening page for several versions of one recording, so the owner can hear and see the difference before a chain changes. It replaces the hand-written pages of earlier rounds: the 2026-10-22 page had waveforms through wavesurfer.js from a CDN, while the 2026-12-04 page had none. It never processes audio. Every number on the page comes from the [analysis module](analysis.md).
+`Rust/audio_enhance/src/compare/` builds a listening page for several versions of one recording, so the owner can hear and see the difference before a chain changes. It replaces the hand-written pages of earlier rounds: the 2026-10-22 page had waveforms through wavesurfer.js from a CDN, while the 2026-12-04 page had none. It never processes audio. Every number on the page comes from the [analysis module](analysis.md).
 
 ## The command
 
 ```bash
-uv run audio-enhance compare 1_Edit/a.wav 1_Edit/b.wav --reference voice.wav --out Compare
-uv run audio-enhance compare a.wav b.wav --reference voice.wav --out Compare --replace \
+audio-enhance compare 1_Edit/a.wav 1_Edit/b.wav --reference voice.wav --out Compare
+audio-enhance compare a.wav b.wav --reference voice.wav --out Compare --replace \
   --title "EQ test" --describe 'a=Default chain' --describe 'b=Brighter EQ'
 ```
 
-It takes 2 to 9 versions, counting the reference (keys 1 to 9 select them). Each version is named after its file name without the extension, and `--describe NAME=TEXT` adds a line under it. Open `Compare/index.html` in a browser. A script that wants other names calls `build_comparison` with `Version(path, name, description)` entries, as `Scratch/Audio_Comparison/render_Workflow_Candidates.py` does.
+It takes 2 to 9 versions, counting the reference (keys 1 to 9 select them). Each version is named after its file name without the extension, and `--describe NAME=TEXT` adds a line under it. Open `Compare/index.html` in a browser. For other names, copy or link the files under the names you want first.
 
 ## The page
 
@@ -40,8 +40,7 @@ Browsers seek audio only when the server answers range requests. `python3 -m htt
 
 | File | Role |
 |---|---|
-| `command.py` | Arguments and names, `--describe` parsing. |
-| `build.py` | `Version`, `build_comparison`: validates, measures, writes copies, draws, writes the folder. |
-| `listening.py` | The shared listening level and the 16-bit copies, which refuse to clip. |
-| `visuals.py` | 1600 waveform points (min and max per slice) and the momentary loudness curve. |
-| `page.py`, `page.html` | The template and how the data is filled into it. |
+| `mod.rs` | Arguments, version names, `--describe` parsing. |
+| `build.rs` | Validates, measures, writes the copies, fills `page.html` (embedded in the binary) and writes the folder. |
+| `visuals.rs` | The shared listening level, 1600 waveform points (min and max per slice) and the momentary loudness curve. |
+| `page.html` | The page template. |

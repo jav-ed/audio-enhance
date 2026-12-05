@@ -1,4 +1,4 @@
-//! RBJ Audio EQ Cookbook bands, ported from `stages/eq.py`.
+//! RBJ Audio EQ Cookbook bands, ported from the Python `stages/eq.py` (in git history).
 
 use std::f64::consts::PI;
 
