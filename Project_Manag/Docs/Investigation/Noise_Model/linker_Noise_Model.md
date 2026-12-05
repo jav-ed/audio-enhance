@@ -7,6 +7,7 @@ Findings:
 - A per-recording tone match gives the voice back fully. With a pause reducer after it, the owner chose DPDFNet-8 by ear over DeepFilterNet 3 with the same pause reducer.
 - DPDFNet was tested on 12 languages, among them Arabic and German.
 - It costs about 12 times the compute, which a parallel Rust chain absorbs.
+- A review of chain E on the winner dropped its 260 Hz mud cut, which cut warmth from the reference take.
 
 The decision and its reasons are in [Noise model decision](../../Decisions/noise_Model.md).
 

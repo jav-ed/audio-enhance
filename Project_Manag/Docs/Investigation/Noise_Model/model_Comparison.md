@@ -109,4 +109,6 @@ Lvl_0 after the full chain, all at -16 LUFS:
 | **DPDFNet-8, tone match, pause reducer, chain E** | -54.6 | +4.0 | +1.2 | +1.3 | **the winner: much cleaner, better than the original** |
 | DeepFilterNet 3, pause reducer, chain E | -54.6 | +3.6 | +1.8 | +2.8 | close second |
 
+A last review of chain E on the winner found the 260 Hz mud cut deepening a natural dip in the voice. The owner preferred the version without it, which is now the final chain (pause floor -55.4 dB, body -0.1, presence +2.7, sibilance -0.4, air +0.2 against the original).
+
 The two front-runners measure nearly alike. The owner heard the DPDFNet version as clearly cleaner, most likely because of the noise under the voice while speaking, which the pause floor does not measure.
