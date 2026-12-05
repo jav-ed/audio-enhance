@@ -1,6 +1,6 @@
 # Description: Project Overview
 
-Audio Enhancement improves speech in standalone WAV recordings and existing videos. The installable CLI supplies strict audio and video paths that share denoising and DSP behavior while preserving source files unless deletion is explicitly requested.
+Audio Enhancement improves speech in standalone WAV recordings and existing videos. The `audio-enhance` CLI (Rust) supplies strict audio and video paths that share one voice chain while preserving source files unless deletion is explicitly requested.
 
 ## Supported workflows
 
@@ -18,13 +18,14 @@ All forms require an explicit denoise choice. Directories require `audio` or `vi
 - Lossless WAV master processing.
 - FFmpeg-backed video audio extraction and remuxing.
 - Mono conversion.
-- Optional DeepFilterNet noise removal.
-- Fixed speech high-pass, compression, limiting, and normalization.
+- Optional DPDFNet noise removal (DPDFNet-8, or DPDFNet-2 with `--fast`), with the voice's tone restored and the pauses lowered.
+- The voice chain: rumble cut, compression, de-esser, presence and air, -16 LUFS, -1 dBTP.
+- Measuring files against the voice goal (`analyze`) and listening pages (`compare`).
 - Non-destructive operation by default.
 
 ## Production and experiments
 
-Importable production code lives only under `src/audio_enhancement/`. Historical metadata scripts, dataset resampling, plots, SciPy trials, and notebooks live under `Experiments/` and are not installed with the CLI.
+Production code lives under `Rust/`: the `voice_dsp` library and the `audio_enhance` CLI. Historical metadata scripts, dataset resampling, plots, SciPy trials, and notebooks live under `Experiments/` and are not part of the CLI. The Python CLI that came before (until 2026-12-05) is in git history.
 
 ## Boundaries
 

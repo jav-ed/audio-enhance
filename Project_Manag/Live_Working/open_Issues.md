@@ -1,49 +1,29 @@
 # Open Issues
 
-This file tracks verified work that remains after the audio and video CLI migration. Completed items belong in the owning architecture or decision document rather than this active list.
+This file tracks verified work that remains. Completed items belong in the owning architecture or decision document rather than this active list.
 
-## Verification
+## Listening checks (2026-12-05)
 
-- Add a small disposable real-video fixture and exercise CFR and VFR output end to end. Unit tests cover strict metadata decisions, but the rebuilt FFmpeg remux path has not yet processed a checked-in representative video.
-- Benchmark the compressor and limiter on long recordings. They preserve the established behavior, but real throughput and peak memory have not yet been measured.
-- Add an audio-quality comparison procedure for representative speech before changing any DSP parameters.
+The Rust CLI replaced the Python one on 2026-12-05 (`Docs/Architecture/audio_Pipeline.md`). Its default output on the Lvl_0 take is byte-identical to the Rust render checked against the approved Python chain (53 dB below the signal, `Docs/Investigation/Rust_Port/parity.md`); no one has listened to it yet.
 
-## DSP quality investigation (in progress, 2026-10-22)
-
-- `--chain soundcraft` is a secondary, opt-in chain under active evaluation. It does
-  not replace the default and should not be promoted to it without a real decision,
-  made separately, after the investigation closes. See `Project_Manag/Docs/Investigation/` for findings so far and
-  `Project_Manag/Docs/Decisions/processing_Policy.md` for the backend-selection policy.
-- `filters.py`'s own compressor and limiter are confirmed slow (roughly 4 seconds of
-  processing per minute of audio) and, at a fixed loudness, have measurably less peak
-  headroom than either alternative tested. Not yet fixed; see the Investigation docs.
-
-## Voice workflow (2026-12-04)
-
-Chain E is the default `voice` chain since 2026-12-05, with the channel-average downmix and the true-peak limiter; see `Decisions/processing_Policy.md` and `Architecture/audio_Pipeline.md`.
-
-- **Listen once to the real-code default** against the Scratch E you chose: `Scratch/Audio_Comparison/2026-12-05_Default_Check/Compare/index.html`. Same denoise and stages; only the limiter differs. The Scratch limiter changed gain sample by sample, which adds treble (4.5-8.5 kHz +0.8 dB, air +0.3 dB against the new one).
+- **`--fast` (DPDFNet-2):** listen against the default on Lvl_0 before relying on it. Measured: 5.0 s against 12.9 s, pauses -53.7 against -55.4 dB, air +1.5 against +0.3 dB (a little more hiss or brightness kept), every goal check passes. Files for Audacity: `Scratch/Cli_Test/Listen_Lvl_0/` (1_Original, 2_DPDFNet8_Default, 3_DPDFNet2_Fast); loudness-matched page: `Scratch/Cli_Test/Compare/index.html`.
+- **Long takes:** from 2 minutes on, DPDFNet runs as 2 parallel segments with 30 s of warm-up; listen once to a long take around its middle, where the segments join.
 - **Delivery loudness:** -16 LUFS or -14 LUFS for social media is still open. Upload one take unlisted to YouTube and read "Stats for nerds", content loudness; `--target-lufs -14` switches without a code change.
-- The classic chain keeps absolute thresholds and a sample-peak limiter; it is kept for comparison only.
 
-## Rust port (2026-12-05)
+## Media
 
-`Rust/voice_dsp/` holds the voice chain in Rust with DeepFilterNet through libDF; see `Docs/Investigation/Rust_Port/linker_Rust_Port.md`.
+- A CFR video has not been run end to end through the Rust CLI yet; a VFR one (Lvl_0.mp4 to MKV) has, with the goal passing.
+- A WAV that is not 48 kHz fails with `--denoise` and prints the FFmpeg command to convert it. If such files turn up often, resampling inside the CLI would need its own decision.
 
-- **Decision pending:** replace the Python CLI with a Rust CLI (same commands, `--help`, man page, zsh completion, install with a symlink to the latest build), or keep Python and call the Rust core.
-- **Noise removal speed:** libDF's single stream is about 8 to 10 s per minute of audio on the laptop. The parallel path is about 3 s per minute but differs from the stream 49 dB below the voice. Next levers: ONNX Runtime instead of tract, and a listening check of one long parallel file.
-- **Memory:** 4.5 GB peak on 30 minutes. Only the two loudness measurements need the whole file, so blockwise processing could bring this far down.
-- Python's own compressor loop costs about 1.5 s per minute of audio and Python peaks at 16.4 GB on 30 minutes; a Rust core fixes both.
+## Languages and apps
 
-## Noise model (2026-12-05)
+- **Language check:** run an Arabic recitation take and a German take through `audio-enhance --denoise` and listen.
+- **Quran app (Android):** sherpa-onnx with DPDFNet-2 48 kHz is the candidate; `voice_dsp` is a library so the rest of the chain can follow. See `Docs/Investigation/Rust_Port/runtimes.md`.
 
-Decided by listening: DPDFNet-8, then a per-recording tone match, then a pause reducer, then chain E without its mud cut; see `Docs/Decisions/noise_Model.md`. Not built yet.
+## Speed
 
-- **Build:** the new chain in Rust (DPDFNet-8 through `hushmic-denoiser`, tone match, pause reducer), checked against the chosen listening version. Then remove DeepFilterNet, PyTorch, libDF and the tract pin.
-- **Language check:** run an Arabic recitation take and a German take the same way.
+About 3 minutes per 10 minutes of audio with DPDFNet-8, 90 s with `--fast`. HushMic's native engine would halve the CPU but changes the sound by 35 to 39 dB; only with a listening check. See `Docs/Investigation/Rust_Port/benchmark.md`.
 
-## Compatibility and experiments
+## Experiments
 
-- Remove `main.py` after operators no longer need the temporary `python main.py` compatibility path.
-- Decide whether historical scripts under `Experiments/` should receive isolated dependency groups and path cleanup. They are preserved but intentionally excluded from the production package.
-- DeepFilterNet 0.5.6 builds `deepfilterlib` from source on Python 3.12 because upstream publishes wheels only through Python 3.11. A future upstream wheel can inshallah remove the Rust build-time requirement.
+`Experiments/` holds historical Python scripts and notebooks. Since the Python package and its uv environment went (2026-12-05), they have no environment of their own; give them one only if they are needed again.

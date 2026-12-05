@@ -1,5 +1,5 @@
 [workspace]
-members = ["voice_dsp"]
+members = ["voice_dsp", "audio_enhance"]
 resolver = "2"
 
 [profile.release]

@@ -1,6 +1,6 @@
 # Setup: SoundCraft Install
 
-Where the `soundcraft-cli` binary used by `--chain soundcraft` comes from, and how to update it. This project does not build or vendor SoundCraft. It only expects `soundcraft-cli` on `PATH` (`shutil.which`) and fails hard with a pointer here when it is missing.
+Where the `soundcraft-cli` binary comes from, and how to update it. The CLI's `--chain soundcraft` went with the Python CLI on 2026-12-05; this page stays for running SoundCraft by hand in evaluations (`Investigation/Soundcraft/`). This project does not build or vendor SoundCraft.
 
 ## Where it lives
 

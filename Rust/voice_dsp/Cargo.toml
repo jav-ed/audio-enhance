@@ -2,25 +2,26 @@
 name = "voice_dsp"
 version = "0.1.0"
 edition = "2021"
-description = "The voice chain of audio-enhance (chain E) as a Rust library: filters, dynamics, BS.1770 loudness, true-peak limiting and optional DeepFilterNet denoising."
+description = "The voice chain of audio-enhance as a Rust library: DPDFNet-8 denoising, tone match, pause reducer, filters, dynamics, BS.1770 loudness and true-peak limiting."
 publish = false
 
 [features]
 default = ["denoise"]
-# DeepFilterNet through its own Rust library (libDF, tract ONNX runtime, model embedded).
-denoise = ["dep:deep_filter", "dep:ndarray", "dep:tract-core", "dep:tract-onnx", "dep:tract-pulse", "dep:tract-hir"]
+# DPDFNet-8 through hushmic-denoiser on ONNX Runtime (chosen 2026-12-05, see
+# Project_Manag/Docs/Decisions/noise_Model.md).
+denoise = ["dep:hushmic-denoiser", "dep:ort", "dep:sha2"]
 
 [dependencies]
 num-complex = "0.4"
-# 0.5.6 is DeepFilterNet's last release; the pinned main commit adds only small fixes after it.
-deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", rev = "7b14b895fe7fc42cab72b4a4c1e49c982bd6404b", default-features = false, features = ["tract", "default-model"], optional = true }
-ndarray = { version = "0.15", optional = true }
-# libDF asks for tract ^0.21 but uses ndarray 0.15; tract 0.21.7 and later moved to
-# ndarray 0.16 and break its build. Pinned to the versions in libDF's own Cargo.lock.
-tract-core = { version = "=0.21.4", optional = true }
-tract-onnx = { version = "=0.21.4", optional = true }
-tract-pulse = { version = "=0.21.4", optional = true }
-tract-hir = { version = "=0.21.4", optional = true }
+rustfft = "6"
+# Not on crates.io yet; pinned to its release tag. Default features off: it would
+# otherwise load a system libonnxruntime.so at runtime, which this machine lacks.
+hushmic-denoiser = { git = "https://github.com/Fovty/hushmic", tag = "v1.0.0", default-features = false, optional = true }
+# The exact ort version hushmic-denoiser pins. download-binaries links a checksummed
+# static ONNX Runtime at build time, so the binary needs nothing installed.
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "tls-rustls", "api-18"], optional = true }
+# Verifies the model file, so a wrong or damaged model fails instead of running.
+sha2 = { version = "0.10", optional = true }
 hound = "3.5"
 
 [[bin]]

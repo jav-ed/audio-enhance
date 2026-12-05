@@ -1,43 +1,51 @@
-# Runtimes and libraries for a Rust (or Android) voice chain
+# Runtimes and libraries for the Rust voice chain
 
-What the voice chain depends on, what exists for each piece in Rust and on Android, and the state of DeepFilterNet itself. Checked 2026-12-05. It answers "how hard is a port" and "what would the Quran app need"; the measured outcome is in [Benchmark](benchmark.md) and [Parity](parity.md).
+What the voice chain is built from, which library runs the noise model and why, and what an Android app would use. Checked 2026-12-05. The measured outcome is in [Benchmark](benchmark.md) and [Parity](parity.md).
 
 ## What the chain is made of
 
-| Piece | Python today | Rust port | Notes |
-|---|---|---|---|
-| Compressor, de-esser, EQ curves, limiter logic, chain order | Our own code | Straight port, no library | About 600 lines in `Rust/voice_dsp/` |
-| Filter design and filtering, 4x oversampling, moving max and mean | SciPy | Our own code (about 150 lines) | Written to give SciPy's exact numbers |
-| BS.1770 loudness | pyloudnorm | Our own code (about 90 lines) | `ebur128` (a port of libebur128) is the proven alternative if exact pyloudnorm parity stops mattering |
-| Noise removal | DeepFilterNet through PyTorch | DeepFilterNet's own Rust library, libDF, with tract | See below |
-| WAV input and output | SciPy | `hound` | |
-
-Apart from noise removal, the only libraries are `num-complex` (for filter design) and `hound`.
-
-## DeepFilterNet's state
-
-- The latest release is still **0.5.6** (2023-08-31), the version the Python path locks. Since then there have been only small fixes, the last code change on 2024-09-25, plus a license note on 2026-11-06. There is no newer model.
-- DeepFilterNet is written in Rust at its core: `libDF` (crate `deep_filter`, library `df`) runs the official ONNX export through **tract**, a pure-Rust ONNX runtime. The DeepFilterNet 3 model is embedded in the binary.
-- crates.io only has an old `deep_filter` 0.2.5, so the port uses a git dependency pinned to a commit. libDF asks for tract `^0.21` but uses ndarray 0.15. tract 0.21.7 and later moved to ndarray 0.16 and break its build, so tract is pinned to 0.21.4, the version in libDF's own lockfile.
-- A successor exists: **DPDFNet** by Ceva ([repository](https://github.com/ceva-ip/DPDFNet), Apache-2.0 including the weights, v0.6.0 of 2026-07-05). It extends DeepFilterNet2 with dual-path recurrent blocks and reports better scores. A first web search missed its packaging, but it is ready to use:
-  - 48 kHz models `dpdfnet2_48khz_hr` and `dpdfnet8_48khz_hr` (2.4 and 7.2 GMACs), plus 8 and 16 kHz ones;
-  - ONNX and TFLite exports, a PyPI package (`dpdfnet`, ONNX Runtime, with `--attn-limit-db`), and a streaming API;
-  - about 60 community integrations (the repository's `COMMUNITY.md`), among them Rust with ONNX Runtime (HushMic) and Android apps through sherpa-onnx.
-
-  It is a real candidate to replace DeepFilterNet 3, on the desktop and in an Android app. The paper's claims are summarized in [DPDFNet paper](../../Research/dpdfnet_Paper.md); our own test is [Model comparison](../Noise_Model/model_Comparison.md).
-
-## ONNX runtimes: tract or ONNX Runtime
-
-| | tract (in use) | ONNX Runtime (`ort` crate, Android AAR) |
+| Piece | Rust crate `voice_dsp` | Notes |
 |---|---|---|
-| Language | Pure Rust | C++ library with Rust and Kotlin bindings |
-| Speed | One 10 ms frame at a time on one core | Usually several times faster per frame (SIMD kernels, thread pools); not measured here |
-| Android | Cross-compiles like any Rust crate | Official, widely used Android package, callable from Kotlin directly |
-| Size | Small | Adds about 10 to 20 MB of native libraries |
+| Compressor, de-esser, EQ curves, limiter logic, chain order | Our own code | Ports of the Python stages |
+| Filter design and filtering, 4x oversampling, moving windows | Our own code | Written to give SciPy's exact numbers |
+| BS.1770 loudness | Our own code | `ebur128` is the proven alternative if pyloudnorm parity stops mattering |
+| Tone match: Welch spectrum, `firwin2` FIR, FFT convolution | Our own code on `rustfft` | `restore/` and `spectral/` |
+| Pause reducer | Our own code | `restore/pause_reducer.rs` |
+| Noise removal (DPDFNet-8) | `hushmic-denoiser` on ONNX Runtime | See below |
+| WAV input and output | `hound` | |
 
-For a phone app, ONNX Runtime is the better-trodden road. For our desktop CLI, the parallel tract path is measured in [Benchmark](benchmark.md).
+## Which library runs DPDFNet
+
+The model file is `dpdfnet8_48khz_hr.onnx` (Ceva, Apache-2.0). It is the file the owner's listening test used, pinned by its SHA-256 in `denoise.rs`. Three ways to run it from Rust were weighed:
+
+| | `hushmic-denoiser` (chosen) | sherpa-onnx | Our own `ort` wrapper |
+|---|---|---|---|
+| Runs `dpdfnet8_48khz_hr` | Yes, the file as published | No: its model release has `dpdfnet2_48khz_hr` but not the 8-block 48 kHz model; we would need our own export with sherpa's metadata | Yes |
+| Attenuation limit | Yes, the same blend as the Python package (noisy spectrum mixed back in, 4 frames late) | Yes | We would write it |
+| Rust | Plain Rust library, `Send` types | Official Rust crate (`sherpa-onnx` 2.0.3) over a C++ core | |
+| Android | Possible, not its focus | Official Kotlin library with DPDFNet, offline and streaming | |
+| Maturity | One maintainer, MIT or Apache-2.0, release v1.0.0, not on crates.io (git tag) | Large project (k2-fsa), on crates.io | About 300 lines of STFT and state handling to own |
+
+**Decision:** `hushmic-denoiser` for the desktop chain, because it runs the exact model we approved, and its output matches the Python package to 53 dB below the signal. It sits behind our own `denoise.rs`, so a swap touches one file. For the Quran app on Android, sherpa-onnx with `dpdfnet2_48khz_hr` (the phone-sized model) is the candidate.
+
+## ONNX Runtime in the binary
+
+`hushmic-denoiser` uses `ort` 2.0.0-rc.12. By default it loads a system `libonnxruntime.so` at runtime, and this machine has none. The crate therefore turns that off and enables `ort`'s `download-binaries`: at build time, `ort` fetches a checksummed, statically linked ONNX Runtime. The `voice-chain` binary needs nothing installed besides the model file.
+
+## Speed levers
+
+- **More CPU cores:** little gain on the 15 W laptop. 2 to 12 segments all take about 3 minutes for 10 minutes of audio ([Benchmark](benchmark.md)).
+- **GPU (MX550 through CUDA):** far slower. DPDFNet runs one 10 ms hop at a time, and on the GPU each hop's many small steps carry a fixed start-up cost ([Benchmark](benchmark.md)).
+- **HushMic's native engine (not used):** Ceva's own C runtime (`native` feature, x86-64 with AVX2), with 8-bit weights. It needs about half the CPU of ONNX Runtime, but its output differs from ONNX's by 35 to 39 dB. It would need a listening check before it could replace the approved sound.
+
+## DeepFilterNet's state (the earlier model)
+
+- **Releases:** the latest is still **0.5.6** (2023-08-31). Since then there have been only small fixes (the last code change 2024-09-25) and no newer model.
+- **The earlier Rust port** ran DeepFilterNet 3 through its own Rust library, libDF, with tract (a pure-Rust ONNX runtime). It needed a git dependency and a tract pin to 0.21.4, because later tract versions moved to ndarray 0.16. Both went away with the switch to DPDFNet.
 
 ## Sources
 
-- [DeepFilterNet repository](https://github.com/Rikorose/DeepFilterNet) (releases, libDF, models)
-- [DPDFNet: Boosting DeepFilterNet2 via Dual-Path RNN](https://arxiv.org/abs/2512.16420v2) and its [repository](https://github.com/ceva-ip/DPDFNet)
+- [DPDFNet repository](https://github.com/ceva-ip/DPDFNet) and [paper](https://arxiv.org/abs/2512.16420)
+- [HushMic](https://github.com/Fovty/hushmic) (`crates/hushmic-denoiser`, `docs/comparison.md`)
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (`speech-enhancement-models` release, DPDFNet examples)
+- [DeepFilterNet repository](https://github.com/Rikorose/DeepFilterNet)

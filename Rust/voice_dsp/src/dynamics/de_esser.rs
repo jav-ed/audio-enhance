@@ -1,4 +1,4 @@
-//! Port of `stages/de_esser.py`: split out the sibilant band, compress only that
+//! Port of the Python `stages/de_esser.py` (in git history): split out the sibilant band, compress only that
 //! band, put it back. Everything outside the band passes through untouched.
 
 use super::compressor::{compress, Compressor};

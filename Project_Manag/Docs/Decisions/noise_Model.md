@@ -1,6 +1,6 @@
 # Decision: the noise model (2026-12-05)
 
-The voice chain moves from DeepFilterNet 3 to DPDFNet-8, with two new stages that keep the voice's own tone and clean the pauses, and chain E loses its mud cut. Decided by the owner's listening test on 2026-12-05. Not built yet: the code still runs DeepFilterNet 3 until the Rust chain carries the new stages. The measurements are in [Model comparison](../Investigation/Noise_Model/model_Comparison.md).
+The voice chain moves from DeepFilterNet 3 to DPDFNet-8, with two new stages that keep the voice's own tone and clean the pauses, and chain E loses its mud cut. Decided by the owner's listening test on 2026-12-05. Built in the Rust library `Rust/voice_dsp/` on 2026-12-05 and checked against the approved render ([Parity](../Investigation/Rust_Port/parity.md)); since the same day it is what `audio-enhance --denoise` runs, in the Rust CLI that replaced the Python one. The measurements are in [Model comparison](../Investigation/Noise_Model/model_Comparison.md).
 
 ## The chain
 
@@ -22,7 +22,22 @@ The reference for this chain is `Scratch/Model_Compare/Listen_Lvl_0/5_Chain_Revi
 
 ## What it costs and what it removes
 
-- **Compute:** DPDFNet-8 needs about 12 times the arithmetic of DeepFilterNet 3. It is planned for the Rust chain through `hushmic-denoiser` (ONNX Runtime) on all cores.
-- **What goes:** once the Rust chain is in place, it removes DeepFilterNet 3, PyTorch (670 MB), libDF and the tract pin.
+- **Compute:** DPDFNet-8 needs about 12 times the arithmetic of DeepFilterNet 3. In Rust through `hushmic-denoiser` (ONNX Runtime) it takes about 3 minutes per 10 minutes of audio on the laptop ([Benchmark](../Investigation/Rust_Port/benchmark.md)).
+- **What went:** libDF and the tract pin left the Rust crate with the switch; DeepFilterNet 3, PyTorch (670 MB) and the whole Python CLI went when the Rust CLI replaced it, the same day.
 - **Phone app:** DPDFNet-2 is the realistic size for a phone app; the same stages apply.
 - **Open:** a check of an Arabic recitation take and a German take through the chosen chain.
+
+## The fast option: DPDFNet-2 (`--fast`)
+
+Noise removal is about 97 % of the run time (DPDFNet-8: about 3 minutes per 10 minutes of audio on the laptop). So on the owner's request, `--fast` runs the same chain with DPDFNet-2 48 kHz, the smaller model of the same family: same library, same tone match and pause reducer. DeepFilterNet 3 was not brought back for speed: it failed the pause goal on 2 of 4 takes and would need a second runtime in the build. DPDFNet-4 exists only at 16 kHz and would cut everything above 8 kHz.
+
+On Lvl_0 (31 s), measured with `audio-enhance analyze` against the original:
+
+| | Default (DPDFNet-8) | `--fast` (DPDFNet-2) |
+|---|---|---|
+| Time | 12.9 s | 5.0 s |
+| Pause floor | -55.4 dB | -53.7 dB |
+| Body, presence, sibilance, air | -0.1, +2.7, -0.4, +0.3 dB | -0.0, +2.5, -0.5, +1.5 dB |
+| Goal criteria 1 to 5 | pass | pass |
+
+On 1 and 10 minutes `--fast` is 3.2 and 2.1 times faster ([Benchmark](../Investigation/Rust_Port/benchmark.md)). The air band keeps 1.2 dB more, which may be hiss that DPDFNet-8 removes. Not yet approved by listening: DPDFNet-8 stays the default.
