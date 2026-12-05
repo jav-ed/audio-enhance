@@ -37,7 +37,7 @@ Measured 2026-12-05 with the installed `audio-enhance` CLI on the same files, wh
 | 1 min, one stream | 30.1 s | 9.5 s | 3.2 times |
 | 10 min, 2 segments | 185 to 203 s (table above) | 89.7 s | about 2.1 times |
 
-Peak memory is the same for both models: 0.25 GB on 1 minute, 1.85 GB on 10 minutes. On 10 minutes the gain is smaller, because the two parallel workers share the memory bus and the 15 W power budget with either model. How the two sound differs is in the [Noise model decision](../../Decisions/noise_Model.md); `--fast` is not approved by listening yet.
+Peak memory is the same for both models: 0.25 GB on 1 minute, 1.85 GB on 10 minutes. On 10 minutes the gain is smaller, because the two parallel workers share the memory bus and the 15 W power budget with either model. How the two sound differs is in the [Noise model decision](../../Decisions/noise_Model.md); by ear the owner heard no big difference on Lvl_0.
 
 ## The GPU does not help
 
