@@ -1,4 +1,4 @@
-"""Optional de-esser: split-band dynamics, not a new compressor. The sibilant band
+"""De-esser: split-band dynamics, not a new compressor. The sibilant band
 is split out, ducked with filters.compress_audio (reused, not reimplemented), and
 recombined, so everything outside the band passes through untouched.
 """

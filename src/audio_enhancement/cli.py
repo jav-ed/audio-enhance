@@ -8,6 +8,7 @@ import sys
 from typing import Sequence
 
 from audio_enhancement.analysis import command as analyze_command
+from audio_enhancement.compare import command as compare_command
 from audio_enhancement.batch import ProcessedFile, run_audio_batch, run_video_batch
 from audio_enhancement.config import ProcessingConfig
 from audio_enhancement.errors import EnhancementError
@@ -15,8 +16,9 @@ from audio_enhancement.media.discovery import VIDEO_EXTENSIONS, detect_file_medi
 
 
 _PROCESSING_HELP = (
-    "Always applies mono conversion, high-pass filtering to reduce low-frequency\n"
-    "rumble, compression to even out loudness, peak limiting, and peak normalization.\n"
+    "The default voice chain converts to mono, sets one working level, cuts rumble and\n"
+    "mud, levels gently, tames sibilance, adds presence and air, then delivers at\n"
+    "-16 LUFS with a -1 dBTP true-peak ceiling. --chain classic runs the former chain.\n"
     "Choose --denoise to also reduce background noise, or --no-denoise to skip\n"
     "that step. One of these flags is required."
 )
@@ -33,7 +35,8 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
         prog="audio-enhance",
         usage=(
             "%(prog)s FILE [options]\n       %(prog)s {audio,video} INPUT [options]\n"
-            "       %(prog)s analyze FILE... [--reference ORIGINAL]"
+            "       %(prog)s analyze FILE... [--reference ORIGINAL]\n"
+            "       %(prog)s compare FILE... --out FOLDER [--reference ORIGINAL]"
             if single_file else None
         ),
         description=(
@@ -51,7 +54,8 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
             "  audio-enhance video ./Videos --denoise\n"
             "  audio-enhance audio ./Recordings --no-denoise\n"
             "  audio-enhance video --help\n"
-            "  audio-enhance analyze 1_Edit/voice.wav --reference voice.wav\n\n"
+            "  audio-enhance analyze 1_Edit/voice.wav --reference voice.wav\n"
+            "  audio-enhance compare 1_Edit/voice.wav --reference voice.wav --out Compare\n\n"
             "Relative paths use your current directory. Output defaults to 1_Edit\n"
             "beside the input file or inside the input directory. Sources are kept\n"
             "unless --delete-source is supplied."
@@ -95,9 +99,12 @@ def build_parser(*, single_file: bool = False) -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
-    # Measuring is its own command with its own options; it never processes audio.
+    # Measuring and comparing are their own commands with their own options; they never
+    # process audio.
     if arguments and arguments[0] == "analyze":
         return analyze_command.main(arguments[1:])
+    if arguments and arguments[0] == "compare":
+        return compare_command.main(arguments[1:])
     explicit_mode = bool(arguments and arguments[0] in {"audio", "video"})
     parser = build_parser(single_file=not explicit_mode)
     args = parser.parse_args(arguments)
@@ -105,7 +112,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         denoise=args.denoise,
         delete_source=args.delete_source,
         output_dir=args.output,
-        filter_backend=args.filter_backend,
+        chain=args.chain,
+        target_lufs=args.target_lufs,
     )
 
     try:
@@ -161,14 +169,19 @@ def _add_common_arguments(parser: argparse.ArgumentParser, *, single_file: bool 
         help="Delete each source after its enhanced output is finalized (default: keep sources).",
     )
     parser.add_argument(
-        "--filter-backend",
-        choices=("python", "soundcraft"),
-        default="python",
+        "--chain",
+        choices=("voice", "classic", "soundcraft"),
+        default="voice",
         help=(
-            "DSP chain to run after denoising. 'python' (default) is this project's own "
-            "filters.py chain. 'soundcraft' is an experimental, still-evaluated alternative "
-            "that shells out to soundcraft-cli; see Project_Manag/Docs/Investigation/."
+            "Processing chain. 'voice' (default) levels first, denoises gently and delivers "
+            "at a loudness target. 'classic' is the chain used before 2026-12-05. "
+            "'soundcraft' is a still-evaluated alternative that shells out to soundcraft-cli."
         ),
+    )
+    parser.add_argument(
+        "--target-lufs",
+        type=float,
+        help="Delivery loudness of the voice chain (default -16). For example -14 for a louder platform.",
     )
 
 

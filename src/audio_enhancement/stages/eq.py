@@ -1,7 +1,6 @@
-"""Optional corrective and creative EQ stages, built on the RBJ Audio EQ Cookbook
-biquad formulas (peaking/bell and high-shelf). Each public function is a single
-shaped band; apply_filter_chain's chain stays untouched, these are only used by
-experimental.py's opt-in chain.
+"""Corrective and creative EQ stages, built on the RBJ Audio EQ Cookbook biquad
+formulas (peaking/bell and high-shelf). Each public function is a single shaped band;
+voice_chain.py and experimental/chain.py set their own frequencies and gains.
 """
 
 from __future__ import annotations

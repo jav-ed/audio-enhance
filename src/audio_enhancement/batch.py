@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from audio_enhancement.config import ProcessingConfig
+from audio_enhancement.denoise import DeepFilterDenoiser
 from audio_enhancement.errors import EnhancementError
 from audio_enhancement.media.audio import read_wav, write_wav
 from audio_enhancement.media.discovery import (
@@ -21,6 +22,12 @@ from audio_enhancement.media.video import (
 )
 from audio_enhancement.pipeline import EnhancementPipeline
 from audio_enhancement.soundcraft import apply_soundcraft_chain
+from audio_enhancement.voice_chain import (
+    DELIVERY_LUFS,
+    DENOISE_ATTENUATION_LIMIT_DB,
+    level_for_processing,
+    make_voice_chain,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +43,7 @@ def run_audio_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
     outputs = [output_dir / f"{source.stem}.wav" for source in sources]
     require_free_outputs(sources, outputs)
 
-    pipeline = EnhancementPipeline(config.denoise, filter_chain=_filter_chain_for(config))
+    pipeline = build_pipeline(config)
     results: list[ProcessedFile] = []
     for source, output in zip(sources, outputs, strict=True):
         enhanced = pipeline.process(read_wav(source))
@@ -60,7 +67,7 @@ def run_video_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
     ]
     require_free_outputs(sources, outputs)
 
-    pipeline = EnhancementPipeline(config.denoise, filter_chain=_filter_chain_for(config))
+    pipeline = build_pipeline(config)
     results: list[ProcessedFile] = []
     for context, output in zip(contexts, outputs, strict=True):
         enhanced = pipeline.process(read_video_audio(context))
@@ -75,10 +82,28 @@ def run_video_batch(input_path: Path, config: ProcessingConfig) -> list[Processe
     return results
 
 
-def _filter_chain_for(config: ProcessingConfig):
-    # None keeps EnhancementPipeline's own default (filters.py); only an explicit
-    # opt-in swaps in the secondary, still-evaluated soundcraft-cli backend.
-    return apply_soundcraft_chain if config.filter_backend == "soundcraft" else None
+def build_pipeline(config: ProcessingConfig) -> EnhancementPipeline:
+    if config.target_lufs is not None and config.chain != "voice":
+        raise EnhancementError(
+            f"--target-lufs only applies to the voice chain; the {config.chain} chain "
+            "has no loudness target. Drop the option or use --chain voice."
+        )
+    if config.chain == "voice":
+        # Voice: level first, then a capped denoise, then voice_chain.py's chain.
+        denoiser = DeepFilterDenoiser(DENOISE_ATTENUATION_LIMIT_DB) if config.denoise else None
+        target = DELIVERY_LUFS if config.target_lufs is None else config.target_lufs
+        return EnhancementPipeline(
+            config.denoise,
+            denoiser=denoiser,
+            pre_denoise=level_for_processing,
+            filter_chain=make_voice_chain(target),
+        )
+    if config.chain == "classic":
+        return EnhancementPipeline(config.denoise)
+    if config.chain == "soundcraft":
+        return EnhancementPipeline(config.denoise, filter_chain=apply_soundcraft_chain)
+    # The Literal type and argparse choices make this unreachable; reaching it is a bug.
+    raise RuntimeError(f"Unhandled chain: {config.chain!r}")
 
 
 def _delete_source_after_success(source: Path, output: Path, delete_source: bool) -> bool:

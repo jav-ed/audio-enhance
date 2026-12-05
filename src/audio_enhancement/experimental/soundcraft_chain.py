@@ -5,7 +5,7 @@ Shells out to soundcraft-cli for the stages that have a real plugin equivalent t
 plugin, so the loudness-normalize tail reuses the exact same Python code as chain.py's
 own chain, keeping that one stage identical across both engines for a fair comparison.
 Separate from soundcraft.py's apply_soundcraft_chain (the production, fixed
-`--filter-backend soundcraft` chain): that one always includes a de-esser and is not
+`--chain soundcraft` chain): that one always includes a de-esser and is not
 touched by this module. See Project_Manag/Docs/Investigation/experimental_Python_Chain.md.
 """
 
@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 
 from audio_enhancement.experimental.chain import ExperimentalOptions
-from audio_enhancement.experimental.loudness import normalize_loudness
+from audio_enhancement.stages.loudness import normalize_loudness
 from audio_enhancement.filters import (
     FilterChain,
     FloatAudio,
@@ -30,7 +30,7 @@ from audio_enhancement.soundcraft import bounce_through_soundcraft
 _TRACK_NAME = "source"
 
 # Lower than the 6-9kHz typical default, matching the male-voice sibilant range used by
-# experimental/de_esser.py; this plugin dips a high shelf near 0.8x this frequency rather
+# stages/de_esser.py; this plugin dips a high shelf near 0.8x this frequency rather
 # than ducking a fixed band, so the numbers aren't meant to match that module exactly.
 _DEESSER_PARAMS: dict[str, Any] = {"freq": 4500, "range": 12, "threshold": -30}
 

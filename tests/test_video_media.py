@@ -14,7 +14,7 @@ class VideoMediaTests(unittest.TestCase):
             {
                 "streams": [
                     {"codec_type": "video", "codec_name": "h264"},
-                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000"},
+                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000", "channels": 2},
                 ]
             },
             {"media": {"track": [{"@type": "Video"}]}},
@@ -30,7 +30,7 @@ class VideoMediaTests(unittest.TestCase):
             {
                 "streams": [
                     {"codec_type": "video", "codec_name": "h264"},
-                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000"},
+                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000", "channels": 2},
                 ]
             },
             {"media": {"track": [{"@type": "Video", "FrameRate_Mode": "VFR"}]}},

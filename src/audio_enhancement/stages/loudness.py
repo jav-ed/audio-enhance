@@ -1,8 +1,8 @@
-"""Optional loudness-target (LUFS) normalization, an alternative to filters.normalize_peak.
+"""Loudness-target (LUFS) normalization, the alternative to filters.normalize_peak.
 
 Peak-normalize can never exceed its target by construction (it rescales to exactly
 hit the target peak); a LUFS gain change has no such guarantee, so callers must run
-a limiter again after this, not just before it. See experimental/chain.py.
+a limiter again after this, not just before it (voice_chain.py uses stages/true_peak.py).
 """
 
 from __future__ import annotations

@@ -22,7 +22,14 @@ class Denoiser(Protocol):
 class DeepFilterDenoiser:
     """One reusable DeepFilterNet model for an entire batch."""
 
-    def __init__(self) -> None:
+    def __init__(self, attenuation_limit_db: float | None = None) -> None:
+        # None removes as much noise as the model can (the classic chain); a limit
+        # caps how far any moment is lowered (the voice chain, see voice_chain.py).
+        if attenuation_limit_db is not None and attenuation_limit_db <= 0:
+            raise EnhancementError(
+                f"Denoise attenuation limit must be positive dB, got {attenuation_limit_db}."
+            )
+        self._attenuation_limit_db = attenuation_limit_db
         # Model loading is deliberately lazy and isolated here. Audio-only runs
         # without --denoise must not require Torch or DeepFilterNet to import.
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -72,7 +79,9 @@ class DeepFilterDenoiser:
             tensor = self._resample(tensor, mono.sample_rate, model_rate)
 
         try:
-            enhanced = self._enhance(self._model, self._state, tensor)
+            enhanced = self._enhance(
+                self._model, self._state, tensor, atten_lim_db=self._attenuation_limit_db
+            )
         except (RuntimeError, ValueError) as error:
             raise EnhancementError(f"DeepFilterNet enhancement failed: {error}") from error
 

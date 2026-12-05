@@ -30,5 +30,5 @@ A script imports `load_signal` or builds an `AnalysisSignal` from samples it has
 
 ## What is not here yet
 
-- **Stage-by-stage measurement:** running a chain one stage at a time and measuring each change. This is how the high-pass bug was found, and it belongs with a future comparison workbench.
+- **Stage-by-stage measurement:** running a chain one stage at a time and measuring each change. This is how the high-pass bug was found. It would fit as a way to render versions for the [listening page](comparison.md), which today compares files that already exist.
 - **A true-peak limiter:** it processes audio, so it belongs in the pipeline, not here. It is still a Scratch helper until the listening verdict on the proposed chain (see `Live_Working/open_Issues.md`).

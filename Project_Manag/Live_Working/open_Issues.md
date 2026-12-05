@@ -10,10 +10,9 @@ This file tracks verified work that remains after the audio and video CLI migrat
 
 ## DSP quality investigation (in progress, 2026-10-22)
 
-- `--filter-backend soundcraft` is a secondary, opt-in chain under active evaluation
-  against `filters.py`'s default. It does not replace the default and should not be
-  promoted to it without a real decision, made separately, after the investigation
-  closes. See `Project_Manag/Docs/Investigation/` for findings so far and
+- `--chain soundcraft` is a secondary, opt-in chain under active evaluation. It does
+  not replace the default and should not be promoted to it without a real decision,
+  made separately, after the investigation closes. See `Project_Manag/Docs/Investigation/` for findings so far and
   `Project_Manag/Docs/Decisions/processing_Policy.md` for the backend-selection policy.
 - `filters.py`'s own compressor and limiter are confirmed slow (roughly 4 seconds of
   processing per minute of audio) and, at a fixed loudness, have measurably less peak
@@ -21,10 +20,11 @@ This file tracks verified work that remains after the audio and video CLI migrat
 
 ## Voice workflow (2026-12-04)
 
-- **Listening verdict pending** on the five candidates in `Scratch/Audio_Comparison/2026-12-04_Workflow/index.html`. Record it in `Project_Manag/Docs/Investigation/Voice_Workflow/results.md`.
-- **True peak:** the default and experimental chains peak-normalize or limit on sample peaks and measure +0.4 and +0.9 dBTP. Needs an oversampled true-peak limiter in `filters.py`.
-- **Level-dependent dynamics:** compressor and de-esser thresholds are absolute. Gain-stage to a working loudness before dynamics.
-- If the proposed chain is chosen: move it from the Scratch render script into real code as a named profile beside the default, with tests.
+Chain E is the default `voice` chain since 2026-12-05, with the channel-average downmix and the true-peak limiter; see `Decisions/processing_Policy.md` and `Architecture/audio_Pipeline.md`.
+
+- **Listen once to the real-code default** against the Scratch E you chose: `Scratch/Audio_Comparison/2026-12-05_Default_Check/Compare/index.html`. Same denoise and stages; only the limiter differs. The Scratch limiter changed gain sample by sample, which adds treble (4.5-8.5 kHz +0.8 dB, air +0.3 dB against the new one).
+- **Delivery loudness:** -16 LUFS or -14 LUFS for social media is still open. Upload one take unlisted to YouTube and read "Stats for nerds", content loudness; `--target-lufs -14` switches without a code change.
+- The classic chain keeps absolute thresholds and a sample-peak limiter; it is kept for comparison only.
 
 ## Compatibility and experiments
 

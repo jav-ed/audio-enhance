@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from audio_enhancement.experimental.eq import air_shelf_eq, mud_cut_eq, presence_eq
+from audio_enhancement.stages.eq import air_shelf_eq, mud_cut_eq, presence_eq
 
 
 _SAMPLE_RATE = 48_000

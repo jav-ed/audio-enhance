@@ -51,7 +51,7 @@ autoload -Uz _audio-enhance
 compdef _audio-enhance audio-enhance
 ```
 
-Tab completes a single-file path or `audio` / `video` / `analyze`, then flags and input paths; after `analyze` it offers its own flags and several files. `--output` completes directories; selecting `--denoise` or `--no-denoise` excludes the opposite flag from suggestions. Keep the completion function aligned when changing CLI options.
+Tab completes a single-file path or `audio` / `video` / `analyze` / `compare`, then flags and input paths; after `analyze` or `compare` it offers that command's own flags and several files. `--output` completes directories; selecting `--denoise` or `--no-denoise` excludes the opposite flag from suggestions. Keep the completion function aligned when changing CLI options.
 
 For example, from the directory containing a recording:
 
@@ -103,6 +103,15 @@ uv run audio-enhance analyze /path/to/1_Edit/voice.wav --reference /path/to/voic
 ```
 
 It prints loudness, true peak, loudness range, pause floor, tonal balance against the original, and which goal criteria fail. `--json` gives the same as JSON. See `Architecture/analysis.md`.
+
+Build a listening page with waveforms for several versions, then open it:
+
+```bash
+uv run audio-enhance compare /path/to/1_Edit/a.wav /path/to/1_Edit/b.wav --reference /path/to/voice.wav --out /path/to/Compare
+xdg-open /path/to/Compare/index.html
+```
+
+See `Architecture/comparison.md`.
 
 ## Verify the repository
 

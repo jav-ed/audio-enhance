@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pyloudnorm as pyln
 from pyloudnorm.iirfilter import IIRfilter
-from scipy.signal import resample_poly
 
 from audio_enhancement.analysis.source import Signal
 from audio_enhancement.errors import EnhancementError
+from audio_enhancement.stages.true_peak import true_peak_db
 
 
 # EBU Tech 3342: 3 s short-term windows; 1 s hop is enough for a speech recording.
@@ -36,10 +36,7 @@ def integrated_lufs(samples: Signal, sample_rate: int) -> float:
 def true_peak_dbtp(samples: Signal) -> float:
     """Peak of the 4x oversampled signal, which catches overs between samples."""
 
-    peak = float(np.max(np.abs(resample_poly(samples, 4, 1))))
-    if peak == 0.0:
-        raise EnhancementError("Could not measure true peak: the signal is digital silence.")
-    return 20.0 * np.log10(peak)
+    return true_peak_db(samples)
 
 
 def loudness_range_lu(samples: Signal, sample_rate: int) -> float:
@@ -54,7 +51,7 @@ def loudness_range_lu(samples: Signal, sample_rate: int) -> float:
             f"{len(samples) / sample_rate:.1f} s."
         )
 
-    weighted = _k_weighted(samples, sample_rate)
+    weighted = k_weighted(samples, sample_rate)
     short_term = np.array([
         -0.691 + 10.0 * np.log10(np.mean(weighted[start:start + window] ** 2) + 1e-20)
         for start in range(0, len(weighted) - window + 1, hop)
@@ -67,7 +64,7 @@ def loudness_range_lu(samples: Signal, sample_rate: int) -> float:
     return float(np.percentile(gated, 95) - np.percentile(gated, 10))
 
 
-def _k_weighted(samples: Signal, sample_rate: int) -> Signal:
+def k_weighted(samples: Signal, sample_rate: int) -> Signal:
     # The two BS.1770 K-weighting stages, built the way pyloudnorm's Meter builds them;
     # constructed here because the Meter keeps its filters private.
     shelf = IIRfilter(4.0, 1.0 / np.sqrt(2.0), 1500.0, sample_rate, "high_shelf")

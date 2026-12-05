@@ -22,3 +22,5 @@ What is actually wrong with our own recording, measured on 2026-12-04 before any
 3. **Warmth is already there.** Lift nothing in the lows; just avoid cutting too much. A high-pass at 70 Hz instead of 80 Hz keeps the chest.
 4. **Denoise gently.** The noise is mild hiss, so a capped DeepFilterNet attenuation is enough. Full-strength denoising risks the "watery" sound CrispVoice warned about.
 5. **Recording advice, separate from DSP:** lower the input gain by roughly 6 to 10 dB. This file leaves no headroom, and the cheapest fix for possible pre-encoder clipping is at the microphone.
+
+**Correction (2026-12-05):** about 3 dB of the "hot" reading came from our own decode. The file was extracted from the camera video with ffmpeg `-ac 1`, which adds two equal channels at -3 dB each; the real channels peak at full scale, held there by the camera's limiter, not above it. A gain test then showed the knob barely changes the level, so the advice above is replaced by: record at gain 0, pointed at the mouth. See [Microphone gain test](gain_Levels.md).

@@ -46,7 +46,7 @@ the loudness-matching methodology this comparison depends on.
 No longer an ad hoc scratch script. `src/audio_enhancement/soundcraft.py` runs the same chain
 (high-pass, de-esser, compressor, maximizer) through `soundcraft-cli` as a proper,
 dependency-injected secondary backend behind `EnhancementPipeline`, selectable with
-`--filter-backend soundcraft`. `python` (the existing hand-rolled chain) stays the default;
+`--filter-backend soundcraft` (renamed `--chain soundcraft` on 2026-12-05, when the voice chain became the default). `python` (the existing hand-rolled chain) stayed the default;
 nothing about existing behavior changed. Verified end to end through the real `audio-enhance`
 CLI on the new-mic recording, not just through unit tests: mono float32 output, correct
 sample rate and sample count, peak safely under the maximizer's ceiling.

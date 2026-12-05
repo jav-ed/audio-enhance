@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from audio_enhancement.errors import EnhancementError
-from audio_enhancement.experimental.de_esser import apply_de_esser
+from audio_enhancement.stages.de_esser import apply_de_esser
 from audio_enhancement.filters import FloatWorkingAudio
 
 

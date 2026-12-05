@@ -63,19 +63,28 @@ class AudioBuffer:
     def to_mono(self) -> AudioBuffer:
         if self.samples.ndim == 1:
             return self
+        return AudioBuffer(mix_to_mono(self.samples, "audio buffer"), self.sample_rate)
 
-        channel_count = self.samples.shape[1]
-        if channel_count == 1:
-            mono = self.samples[:, 0]
-        elif channel_count == 2:
-            mono = np.mean(self.samples, axis=1, dtype=np.float32)
-        else:
-            raise EnhancementError(
-                "Only mono and stereo inputs are supported; "
-                f"received {channel_count} channels."
-            )
 
-        return AudioBuffer(np.ascontiguousarray(mono, dtype=np.float32), self.sample_rate)
+def mix_to_mono(samples: FloatAudio, source: str) -> FloatAudio:
+    """Average the channels: the one mixdown for WAV, video and analysis.
+
+    An average keeps the level of a dual-mono recording (both channels equal).
+    FFmpeg's -ac 1 sums at -3 dB each instead, which made camera audio 3 dB hotter.
+    """
+
+    if samples.ndim == 1:
+        return samples
+    channel_count = samples.shape[1]
+    if channel_count == 1:
+        mono = samples[:, 0]
+    elif channel_count == 2:
+        mono = np.mean(samples, axis=1, dtype=np.float32)
+    else:
+        raise EnhancementError(
+            f"Only mono and stereo inputs are supported; '{source}' has {channel_count} channels."
+        )
+    return np.ascontiguousarray(mono, dtype=np.float32)
 
 
 def read_wav(path: Path) -> AudioBuffer:

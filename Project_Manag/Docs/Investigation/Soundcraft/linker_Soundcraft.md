@@ -1,7 +1,7 @@
 # SoundCraft
 
 Everything about evaluating and using `storytold/soundcraft` as a secondary, opt-in DSP
-backend (`--filter-backend soundcraft`). Split from one growing file (2026-10-22) because the
+backend (`--chain soundcraft`; `--filter-backend soundcraft` until 2026-12-05). Split from one growing file (2026-10-22) because the
 tool survey, what we actually did with it, and community research are genuinely separate
 questions that will each keep growing. How to drive `soundcraft-cli` in general (commands,
 plugins, traps) is in the `Artcraft` skill; these pages hold only this project's findings.

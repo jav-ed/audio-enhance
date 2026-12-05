@@ -1,6 +1,6 @@
 # Setup: SoundCraft Install
 
-Where the `soundcraft-cli` binary used by `--filter-backend soundcraft` comes from, and how to update it. This project does not build or vendor SoundCraft. It only expects `soundcraft-cli` on `PATH` (`shutil.which`) and fails hard with a pointer here when it is missing.
+Where the `soundcraft-cli` binary used by `--chain soundcraft` comes from, and how to update it. This project does not build or vendor SoundCraft. It only expects `soundcraft-cli` on `PATH` (`shutil.which`) and fails hard with a pointer here when it is missing.
 
 ## Where it lives
 
@@ -21,4 +21,4 @@ soundcraft-cli --version
 
 It fetches the latest `main`, builds app and CLI in release mode (several minutes), and installs both into `~/.local`. Close the desktop app first, and never run it in parallel with another craft update. The full rules are in `artcraft`'s `Project_Manag/Docs/Setup/update_Scripts.md`.
 
-After an update, run this project's tests and one real `audio-enhance audio <file> --filter-backend soundcraft`. The backend depends on `mix.insert`, `mix.insert_params`, `file.bounce_mix` and the plugin ids `eq_7band`, `de_esser`, `compressor`, `maximizer`. `soundcraft-cli commands --json` (since v0.17) lists every command with its parameters, so two versions can be diffed.
+After an update, run this project's tests and one real `audio-enhance audio <file> --no-denoise --chain soundcraft`. The backend depends on `mix.insert`, `mix.insert_params`, `file.bounce_mix` and the plugin ids `eq_7band`, `de_esser`, `compressor`, `maximizer`. `soundcraft-cli commands --json` (since v0.17) lists every command with its parameters, so two versions can be diffed.
