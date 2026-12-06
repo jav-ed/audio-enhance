@@ -24,5 +24,5 @@ Entry points:
 
 ## Repo References
 
-- [Internal repo paths](Setup/internal_Repo_Paths.md): the first-party shortcut `artcraft` (builds and installs `soundcraft-cli`, holds SoundCraft's source and the `Artcraft` skill) with its path on `javPc`.
+- [Internal repo paths](Setup/internal_Repo_Paths.md): the first-party shortcuts with their paths on `javPc`: `artcraft` (builds and installs `soundcraft-cli`, holds SoundCraft's source and the `Artcraft` skill), and the Quran app's three repos `Quran_Code`, `Quran_Assets` (licences and permissions) and `Quran_Hosting`, for cleaning old recitations.
 - [External reference repos](Setup/repos_List.md): HushMic (source of the denoiser crate), DeepFilterNet (the former model), and CrispVoice and podcast-audio-lab as research reference for voice enhancement, all under `/Repos/`; the build never uses these checkouts directly. SoundCraft's source lives in the `artcraft` repository, see [SoundCraft install](Setup/soundcraft_Install.md).

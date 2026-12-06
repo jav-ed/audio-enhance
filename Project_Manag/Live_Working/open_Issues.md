@@ -16,8 +16,8 @@ The Rust CLI replaced the Python one on 2026-12-05 (`Docs/Architecture/audio_Pip
 
 ## Languages and apps
 
-- **Language check:** run an Arabic recitation take and a German take through `audio-enhance --denoise` and listen.
-- **Quran app (Android):** sherpa-onnx with DPDFNet-2 48 kHz is the candidate; `voice_dsp` is a library so the rest of the chain can follow. See `Docs/Investigation/Rust_Port/runtimes.md`.
+- **Language check:** run a German take through `audio-enhance --denoise` and listen. Quran recitation was tested on 2026-12-07 and fails: the model fades held sounds (`Docs/Investigation/Noise_Model/recitation_Test.md`).
+- **Quran app:** the chain does not suit recitations, so it does not go into the app for them. Cleaning old recitations would need its own research (hiss profile, hum notch, a singing model), only if the owner wants it.
 
 ## Speed
 

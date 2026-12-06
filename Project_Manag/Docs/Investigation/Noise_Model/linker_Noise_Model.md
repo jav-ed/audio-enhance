@@ -14,4 +14,5 @@ The decision and its reasons are in [Noise model decision](../../Decisions/noise
 ## Docs
 
 - [Model comparison](model_Comparison.md): DeepFilterNet 3, DPDFNet-2 and DPDFNet-8 inside chain E on four takes. Covers the goal metrics per take, the time each model took, the voice loss measured with the model alone, the options tried to fix it (cap, input level, fixed EQ, time switch, voice protection, tone match, pause reducer), what the paper and HushMic report (including languages) and the listening verdict. Read it for "which model and why".
+- [Quran recitation test](recitation_Test.md): three old recitations (Minshawi, Abdulbasit, Husary) through the model alone, tone match, the full chain and `--fast` (2026-12-07). DPDFNet fades every held sound (madd, ghunnah) while the reciter still holds it, so the chain is not for recitation. Covers the numbers, why a speech model does this, the pause-reducer NaN found on the way, and gentler options if recitations should still be cleaned.
 - The paper's own claims are in [DPDFNet paper](../../Research/dpdfnet_Paper.md).
