@@ -23,6 +23,3 @@ The Rust CLI replaced the Python one on 2026-12-05 (`Docs/Architecture/audio_Pip
 
 About 3 minutes per 10 minutes of audio with DPDFNet-8, 90 s with `--fast`. HushMic's native engine would halve the CPU but changes the sound by 35 to 39 dB; only with a listening check. See `Docs/Investigation/Rust_Port/benchmark.md`.
 
-## Experiments
-
-`Experiments/` holds historical Python scripts and notebooks. Since the Python package and its uv environment went (2026-12-05), they have no environment of their own; give them one only if they are needed again.

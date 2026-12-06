@@ -39,6 +39,10 @@ This file records the implemented contracts that should remain stable across aud
 - The voice chain delivers at -16 LUFS with a -1 dBTP true-peak ceiling; `--target-lufs` changes the loudness (for example -14).
 - Video audio is re-encoded in the source's codec at the source's bit rate: FFmpeg's default for mono AAC (about 70 kbps) dulled the voice and its overshoot broke the -1 dBTP ceiling.
 
+## Speech only (2026-12-07)
+
+- The chain is for a speaking voice. Quran recitation (and singing) gets no processing from it: DPDFNet fades every held sound while it is still held, and the owner heard that as terrible on three old recitations. The evidence is in [Recitation test](../Investigation/Noise_Model/recitation_Test.md). For recordings that only differ in loudness, one fixed gain per recording is the answer, never a compressor.
+
 ## Tooling
 
 - The CLI is Rust (`Rust/audio_enhance/`) on the `voice_dsp` library; it replaced the Python CLI on 2026-12-05, which removed uv, PyTorch and DeepFilterNet 3 from the project.

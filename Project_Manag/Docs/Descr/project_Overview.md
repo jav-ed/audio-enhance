@@ -23,9 +23,9 @@ All forms require an explicit denoise choice. Directories require `audio` or `vi
 - Measuring files against the voice goal (`analyze`) and listening pages (`compare`).
 - Non-destructive operation by default.
 
-## Production and experiments
+## Code
 
-Production code lives under `Rust/`: the `voice_dsp` library and the `audio_enhance` CLI. Historical metadata scripts, dataset resampling, plots, SciPy trials, and notebooks live under `Experiments/` and are not part of the CLI. The Python CLI that came before (until 2026-12-05) is in git history.
+All code lives under `Rust/`: the `voice_dsp` library and the `audio_enhance` CLI. The Python CLI that came before (until 2026-12-05) and the early Python experiments (metadata scripts, dataset resampling, plots, SciPy trials and notebooks, removed 2026-12-07) are in git history.
 
 ## Boundaries
 
