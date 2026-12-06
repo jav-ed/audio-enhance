@@ -46,10 +46,6 @@ The CLI has no command to stop one turn; `codex app-server daemon stop` or `rest
 
 An interrupt ends the turn (`turn_aborted`, reason `interrupted`, in the session log) and `exec resume --remote` returns at once, but the commands the turn started keep running: Codex keeps its terminal sessions alive. Tested: a `sleep 90` outlived the interrupt as a direct child of the daemon. `Code/stop_turn.sh` therefore also kills the daemon's children that started after the turn began, skipping the daemon's helpers (`node_repl`, `codex-code-mode-host`); when another worker of the repository is running, it lists them instead, because they cannot be told apart. A turn 1 that still runs as a local `codex exec` is killed with its process tree; that leaves no record in the log, so the script notes the turn in `stopped_Turns.txt` for `status`. Either way the session stays usable: the next `send` continued with the context.
 
-## Several workers
-
-Each worker is its own session and can run at the same time as the others: two started together both finished in 20 s. They share the working tree, so the manager gives each a separate set of files.
-
 ## The daemon
 
 The daemon (`~/.codex/app-server-daemon/`, socket `~/.codex/app-server-control/app-server-control.sock`) is not the Codex desktop app, which runs its own `app-server`. It stays until `codex app-server daemon stop` or a reboot. Its old log is `daemon.stderr.log` in its folder.

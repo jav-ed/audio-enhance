@@ -1,6 +1,6 @@
 ---
 name: codex-worker
-description: Runs Codex CLI agents as workers that the current agent manages, each with its own folder, brief, resumable session and handoff, in the background and several at once, with follow-up messages sent or queued while they work. Use when the user asks to hand tasks to Codex or to work with Codex workers, or when continuing, messaging or reading a worker started earlier.
+description: Runs Codex CLI agents as workers that the current agent manages, each with its own folder, brief, resumable session and handoff, in the background and several at once, on this machine or under a memory cap on a server, with follow-up messages sent, queued or stopped while they work. Use when the user asks to hand tasks to Codex, to work with Codex workers, to get a second opinion from Codex, or to run Codex on g12, or when continuing, messaging, stopping or reading a worker started earlier.
 ---
 
 # codex-worker
@@ -14,14 +14,16 @@ Two rules from the owner are not up for discussion:
 
 Use workers when the user asked for them. The project's own rule against AI agents without being asked still holds for anything else.
 
+**This skill is young and grows with use.** It rests on a few days of tests (Codex CLI 0.174, December 2026). When something here turns out wrong, outdated or missing while you manage a worker, update the skill as part of that work: see [Keeping this skill current](#keeping-this-skill-current).
+
 ## Methods
 
-Three ways to run a worker were tested. The skill uses the first; the others are in [Methods](Methods/linker_Methods.md).
+Three ways to run a worker on this machine were tested; the script uses the first, and [Methods](Methods/linker_Methods.md) has all three. A server is a fourth case.
 
 - **Hybrid, preferred:** turn 1 runs as a local `codex exec` (the only way to set the folder and full permission), every later turn in the Codex daemon (a background server), which also takes messages while the worker is busy. `Code/codex_worker.sh` does this.
 - **Exec only:** every turn a local `codex exec`. Works without the daemon, but takes no messages while it works.
 - **Daemon only:** a session started inside the daemon. Fails for workers: it lands in the daemon's folder, read-only.
-- **On another machine:** `Code/codex_host.sh` runs the worker on a server over ssh, in a clone there, every turn under a hard memory cap (3G by default). For light work on a live server. First find the repository there, and ask before creating one: [Find or create the repository](Methods/remote_Repo.md); then [Workers on another machine](Methods/remote_Host.md).
+- **On another machine:** `Code/codex_host.sh` runs the worker on a server over ssh, in a clone there, every turn under a hard memory cap (3G by default). For light work on a live server. First find the repository there, and ask before creating one: [Find or create the repository](Remote/find_Repository.md); then [Workers on another machine](Remote/workers.md).
 
 ## The common case
 
@@ -82,11 +84,16 @@ Tested with three at once: two reviews ran for about 4.5 minutes each while a th
 
 ## Cost
 
-A small real task (a link check of 43 docs) took 640k input tokens, 590k of them cached; a one-line follow-up adds about 50k to 250k, because every turn resends the session. Keep one worker on one line of work; an unrelated task gets a new worker.
+A worker is not cheap: a small real task (a link check of 43 docs) took 640k input tokens, most of them cached, and every follow-up resends the whole session. Keep one worker on one line of work; an unrelated task gets a new worker. Figures per kind of turn are in [Logs and cost](Methods/logs_And_Cost.md).
 
 ## Keeping this skill current
 
-The skill is new and grows with use. When something here turns out wrong, outdated or missing while managing a worker, fix it in this skill as part of the work, following the `skill-writer` skill (and `file-tree-optimization` when pages or folders need regrouping), then promote it with skillmirror. Code that gets written a second time belongs in `Code/`, as `interrupt_turn.py` and `stop_turn.sh` did; a project's own Just recipes are no home for it, because the skill must work in every project.
+The skill has seen little real use yet, so expect gaps. Treat every worker you manage as a test of it, and fold what you learn back in, in the same piece of work:
+
+- **What to record:** a command or flag that behaves differently than written, a new failure and its fix, a cost or timing figure, a brief that worked noticeably better or worse, a new Codex version that changes something, a judgement about Codex that the owner gives. Write down what was tested and what was not.
+- **Where:** the page that owns the topic (the Navigation below says which); a new topic gets its own page with a link from its parent. Follow the `skill-writer` skill (labels, common case inline, no gotcha dump), and the `file-tree-optimization` skill when pages or folders need regrouping.
+- **Code:** what gets written a second time belongs in `Code/`, as `interrupt_turn.py` (the daemon's turn interrupt) and `stop_turn.sh` (stopping a turn and its commands) did; `codex_worker.sh` and `codex_host.sh` are the two entry points. A project's own Just recipes are no home for it, because the skill must work in every project.
+- **Shipping:** the skill is in every project, so a change made in one project's copy goes to the vault and on to the others as the `skill-writer` skill describes (`skillmirror promote codex-worker`, then `skillmirror sync codex-worker`). Tell the user what changed and why.
 
 ## Navigation
 
@@ -94,4 +101,6 @@ The skill is new and grows with use. When something here turns out wrong, outdat
 - [Second opinion](Manager/second_Opinion.md): a worker as sparring partner when the manager is unsure or weighing options: write your own options first, let it give its own, then send yours for it to rate, and merge the strong parts instead of voting. With a brief skeleton. Read it before asking Codex what it thinks about a decision.
 - [Brief template](Templates/worker_Brief.md): the brief to copy and fill: skills to read, task, what is known, done-when, limits (files, no commits, no soft fallbacks, practical gaps), and what the handoff holds.
 - [Setup and update](Setup/setup_And_Update.md): the two copies of Codex (the CLI installed with bun, the daemon's own self-updating copy), installing and signing in, and the update order: check no worker is running, `bun install -g @openai/codex@latest` (not `codex update`), then update and restart the daemon until both report the same version; on g12 (a standalone install) `codex update`, then restarting the app-server the Codex desktop app starts there. Both paths tested; sessions survive the restart, and old releases are removed afterwards. Read it when `codex` is missing, when updating on either machine, or when the CLI and daemon versions differ.
-- [Methods](Methods/linker_Methods.md): every tested way to run a worker, side by side, with one page each: the hybrid underneath the script (raw commands, the "active writer" conflict, queued messages), exec only (without the daemon), daemon only (what failed and why), and logs and cost (session logs, queue database, efforts, tokens per turn). Read it when the script fails, when changing the script, when the daemon cannot run, or when driving Codex by hand.
+- [Methods](Methods/linker_Methods.md): every tested way to run a worker on this machine, side by side, with one page each: the hybrid underneath the script (raw commands, the "active writer" conflict, queued messages, stopping a turn), exec only (without the daemon), daemon only (what failed and why), and logs and cost (session logs, queue database, efforts, tokens per turn). Read it when the script fails, when changing the script, when the daemon cannot run, or when driving Codex by hand.
+- [Find or create the repository](Remote/find_Repository.md): the first step for any work on g12: look for the repository there (the mirrored path below `~/Desk/Code`, then by Forgejo remote, then by folder name), ask the user when it is missing, and how it gets there: through Forgejo when it exists on javPc, or created on javPc with `skillmirror init` (never on g12), pushed to Forgejo and cloned. Read it before the first worker on g12 in a repository.
+- [Workers on another machine](Remote/workers.md): `Code/codex_host.sh` over ssh: the clone that `sync` updates, each turn a systemd service under a hard memory cap (3G on g12) that survives a dropped ssh, exec only, stopping a turn, and `pull` to bring the changes back as a patch. Read it before handing a task to a worker on a server.
