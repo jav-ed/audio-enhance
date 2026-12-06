@@ -6,7 +6,7 @@ The Rust port (`Rust/voice_dsp/`) must produce the sound the owner approved. Sin
 
 - **Input:** the Lvl_0 gain-test take (31.4 s, 48 kHz).
 - **Reference:** the Python render of the final chain, written by Scratch scripts (`Scratch/Model_Compare/`) from Python's stages and the `dpdfnet` 0.6.0 package on ONNX Runtime.
-- **Check 1, everything after the denoiser:** Rust's tone match, pause reducer and chain, fed the same DPDFNet output as Python (`cargo run --release --example restore_parity`).
+- **Check 1, everything after the denoiser:** Rust's tone match, pause reducer and chain, fed the same DPDFNet output as Python (the `restore_parity` example of `voice_dsp`, removed with the Python renders on 2026-12-07 and kept in git history).
 - **Check 2, end to end:** the `voice-chain` binary from the raw take, with Rust's own DPDFNet-8.
 
 ## Check 1, after the denoiser: identical

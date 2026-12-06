@@ -62,4 +62,3 @@ DPDFNet runs at 48 kHz only. A video is decoded straight at 48 kHz when denoisin
 
 `Rust/voice_dsp/src/`: the chain itself (`voice_chain.rs`, `denoise.rs`, `restore/`, `spectral/`, `filters/`, `dynamics/`, `loudness.rs`, `true_peak.rs`, `wav.rs`). Its `voice-chain` binary runs one WAV and prints each step's time, for benchmarks.
 
-`Experiments/` holds historical Python notebooks and scripts, outside the CLI.
