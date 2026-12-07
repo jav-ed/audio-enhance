@@ -15,4 +15,4 @@ This file records stable shortcut names for first-party repositories and their h
 
 | Host | Path | Use |
 |---|---|---|
-| `g12` | `~/Desk/Code/02_Online_Presence/05_Content/02_Audio/05_Audio_Enhancement` (target `g12:Desk/Code/02_Online_Presence/05_Content/02_Audio/05_Audio_Enhancement`; g12's `~/Desk/Code` mirrors javPc's `1_Code`) | Codex workers on the server, through the `codex-worker` skill's `codex_host.sh`: for now a push-only clone without a remote (this repository is on GitHub, not Forgejo), updated with `sync`, changes brought back with `pull`. Light work only; every turn is capped at 3 GB of RAM. |
+| `g12` | `~/Desk/Code/02_Online_Presence/05_Content/02_Audio/05_Audio_Enhancement/Audio_Enhance_Cli_Code` (target `g12:Desk/Code/02_Online_Presence/05_Content/02_Audio/05_Audio_Enhancement/Audio_Enhance_Cli_Code`; g12's `~/Desk/Code` mirrors javPc's `1_Code`) | Codex workers on the server, through the `codex-worker` skill's `codex_host.sh`: for now a push-only clone without a remote (this repository is on GitHub, not Forgejo), updated with `sync`, changes brought back with `pull`. Light work only; every turn is capped at 3 GB of RAM. |
