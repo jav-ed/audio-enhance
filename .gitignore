@@ -24,3 +24,6 @@ Data/
 
 # throwaway agent outputs
 Scratch/
+
+# The listening takes are hosted on media.javedab.com (00_Audio_Hosting), not kept in git.
+/Examples/

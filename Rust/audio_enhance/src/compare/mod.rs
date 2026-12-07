@@ -18,7 +18,8 @@ pub const LONG_ABOUT: &str = "Write a listening page that compares versions of o
                   switches versions at the same moment, blind mode, the waveform and loudness over\n\
                   time of each version, and the goal scorecard from `audio-enhance analyze`.\n\
                   Every version plays at the same loudness. Open OUT/index.html in a browser.";
-pub const EXAMPLES: &str = "Examples:\n  audio-enhance compare 1_Edit/voice.wav --reference voice.wav --out Compare\n  \
+pub const EXAMPLES: &str = "Examples:\n  cp 1_Edit/voice.wav voice-clean.wav\n  \
+                       audio-enhance compare voice-clean.wav --reference voice.wav --out Compare\n  \
                        audio-enhance compare a.wav b.wav --reference voice.wav --out Compare --replace \\\n    \
                        --describe 'a=Default chain' --describe 'b=Brighter EQ'";
 

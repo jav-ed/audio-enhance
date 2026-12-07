@@ -2,18 +2,22 @@
 
 An offline command-line tool that cleans up a spoken voice: in WAV recordings, and in videos, where it replaces the audio and leaves the picture untouched. One Rust binary, no cloud, no account. It also measures a result against a goal (`analyze`) and builds a listening page to compare versions blind (`compare`).
 
+- **Documentation:** [audio-enhance.javedab.com](https://audio-enhance.javedab.com/docs)
+
 It is made for speech. It is **not** for singing or Quran recitation: its noise model fades a held note while it is still held ([why](Project_Manag/Docs/Investigation/Noise_Model/recitation_Test.md)).
 
 ## Listen
 
-One take of 31 seconds, recorded at home with a USB microphone, in four versions ([`Examples/`](Examples/)):
+Hear it on the docs site: [two takes with street traffic, an air conditioner, rain and mains hum mixed in, before and after `--denoise`](https://audio-enhance.javedab.com/docs/guides/listen), switching at the same moment and the same loudness. The full docs are at [audio-enhance.javedab.com](https://audio-enhance.javedab.com).
 
-| File | Command | Loudness | Noise in the pauses |
+One take of 31 seconds, recorded at home with a USB microphone, measured in four versions:
+
+| Version | Command | Loudness | Noise in the pauses |
 | --- | --- | --- | --- |
-| [01_original.flac](Examples/01_original.flac) | the take as recorded | -14.7 LUFS, peaks over 0 dB | -41 dB |
-| [02_denoise.flac](Examples/02_denoise.flac) | `audio-enhance take.wav --denoise` | -16.3 LUFS, -1.0 dBTP | -55 dB |
-| [03_denoise_fast.flac](Examples/03_denoise_fast.flac) | `audio-enhance take.wav --denoise --fast` | -16.2 LUFS, -1.0 dBTP | -54 dB |
-| [04_no_denoise.flac](Examples/04_no_denoise.flac) | `audio-enhance take.wav --no-denoise` | -16.2 LUFS, -1.0 dBTP | -37 dB |
+| as recorded | | -14.7 LUFS, peaks over 0 dB | -41 dB |
+| denoised | `audio-enhance take.wav --denoise` | -16.3 LUFS, -1.0 dBTP | -55 dB |
+| denoised, fast model | `audio-enhance take.wav --denoise --fast` | -16.2 LUFS, -1.0 dBTP | -54 dB |
+| voice chain only | `audio-enhance take.wav --no-denoise` | -16.2 LUFS, -1.0 dBTP | -37 dB |
 
 The pause figure is how loud the room is between words, relative to full scale: lower is cleaner.
 
@@ -39,7 +43,7 @@ cd audio-enhance
 Rust/audio_enhance/install.sh
 ```
 
-The script builds the binary, installs it to `~/.local/bin/audio-enhance` (keeping the last three versions), downloads the two models once from Hugging Face and checks their SHA-256, and installs the man pages and zsh completion. To update, `git pull` and run it again. Details: [Setup](Project_Manag/Docs/Setup/local_Setup.md).
+The script builds the binary, installs it to `~/.local/bin/audio-enhance` (keeping the last three versions), downloads the two models once from Hugging Face and checks their SHA-256, and installs the man pages and zsh completion. To update, `git pull` and run it again; the new version should inshallah be in place in a few minutes. Details: [Setup](Project_Manag/Docs/Setup/local_Setup.md).
 
 ## Use
 
@@ -48,7 +52,8 @@ audio-enhance voice.wav --denoise
 audio-enhance video.mp4 --denoise --fast
 audio-enhance video ./Videos --denoise
 audio-enhance analyze 1_Edit/voice.wav --reference voice.wav
-audio-enhance compare 1_Edit/a.wav 1_Edit/b.wav --reference voice.wav --out Compare
+cp 1_Edit/voice.wav voice-clean.wav
+audio-enhance compare voice-clean.wav --reference voice.wav --out Compare
 ```
 
 Output goes to `1_Edit/` beside the input; nothing is ever overwritten, and the source stays unless `--delete-source` is given. Denoising needs 48 kHz; videos are decoded at 48 kHz automatically. `audio-enhance --help` and `man audio-enhance` have the rest.
@@ -63,4 +68,4 @@ About 3 minutes per 10 minutes of audio on a laptop CPU, 90 seconds with `--fast
 
 ## Licence
 
-The whole repository, both Rust packages included, is under the Islamic Software License, Copyleft (ISL-C), version 1.2: [LICENSE](LICENSE). Changed versions that are passed on stay under ISL-C with their source, and its ethical restrictions bind every copy. Shared as it is: it works for us, and no support is promised.
+The whole repository, both Rust packages included, is under the Islamic Software License, Copyleft (ISL-C), version 1.2: [LICENSE](LICENSE). Changed versions that are passed on stay under ISL-C with their source, and its ethical restrictions bind every copy. Shared as it is: it works for us and will inshallah work for you, but no support is promised.

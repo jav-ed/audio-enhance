@@ -29,7 +29,8 @@ Examples:
   audio-enhance video ./Videos --denoise
   audio-enhance audio ./Recordings --denoise --output ./Done
   audio-enhance analyze 1_Edit/voice.wav --reference voice.wav
-  audio-enhance compare 1_Edit/voice.wav --reference voice.wav --out Compare
+  cp 1_Edit/voice.wav voice-clean.wav
+  audio-enhance compare voice-clean.wav --reference voice.wav --out Compare
 
 Relative paths use your current directory. Output defaults to 1_Edit beside the
 input file or inside the input folder. Sources are kept unless --delete-source
