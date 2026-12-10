@@ -7,7 +7,7 @@ use crate::error::{DspError, Result};
 use crate::restore::speech::{speech_mask, speech_samples};
 use crate::spectral::{fir, welch};
 
-const SEGMENT_LENGTH: usize = 4096;
+pub const SEGMENT_LENGTH: usize = 4096;
 const BAND_COUNT: usize = 40;
 const LOWEST_CENTER_HZ: f64 = 100.0;
 const HIGHEST_CENTER_HZ: f64 = 20000.0;
@@ -35,7 +35,15 @@ pub fn tone_match(reference: &[f64], processed: &[f64], sample_rate: f64) -> Res
         sample_rate,
         SEGMENT_LENGTH,
     )?;
+    let taps = taps_for_spectra(&before, &after, sample_rate)?;
+    Ok(fir::filter_zero_delay(processed, &taps))
+}
 
+pub fn taps_for_spectra(
+    before: &welch::Spectrum,
+    after: &welch::Spectrum,
+    sample_rate: f64,
+) -> Result<Vec<f64>> {
     let step = (HIGHEST_CENTER_HZ / LOWEST_CENTER_HZ).log10() / (BAND_COUNT - 1) as f64;
     let mut frequencies = vec![0.0];
     let mut gains_db = vec![0.0];
@@ -60,6 +68,5 @@ pub fn tone_match(reference: &[f64], processed: &[f64], sample_rate: f64) -> Res
     gains_db.push(*gains_db.last().expect("bands were added"));
 
     let gains: Vec<f64> = gains_db.iter().map(|db| 10f64.powf(db / 20.0)).collect();
-    let taps = fir::firwin2(TAPS, &frequencies, &gains, sample_rate)?;
-    Ok(fir::filter_zero_delay(processed, &taps))
+    fir::firwin2(TAPS, &frequencies, &gains, sample_rate)
 }

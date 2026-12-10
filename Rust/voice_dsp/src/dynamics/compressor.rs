@@ -14,52 +14,79 @@ pub struct Compressor {
 }
 
 pub fn compress(samples: &[f64], sample_rate: f64, settings: Compressor) -> Result<Vec<f64>> {
-    let Compressor {
-        threshold_db,
-        ratio,
-        knee_width_db,
-        attack_ms,
-        release_ms,
-    } = settings;
-    if ratio <= 1.0 {
-        return Err(DspError::new(format!(
-            "Compression ratio must exceed 1.0, got {ratio}."
-        )));
-    }
-    if knee_width_db <= 0.0 {
-        return Err(DspError::new(format!(
-            "Compression knee must be positive, got {knee_width_db} dB."
-        )));
+    let mut envelope = Envelope::new(sample_rate, settings)?;
+    Ok(samples
+        .iter()
+        .map(|&sample| envelope.push(sample))
+        .collect())
+}
+
+pub(crate) struct Envelope {
+    settings: Compressor,
+    lower_knee: f64,
+    upper_knee: f64,
+    ratio_factor: f64,
+    attack_step: f64,
+    release_step: f64,
+    envelope: f64,
+    started: bool,
+}
+
+impl Envelope {
+    pub(crate) fn new(sample_rate: f64, settings: Compressor) -> Result<Self> {
+        let Compressor {
+            threshold_db,
+            ratio,
+            knee_width_db,
+            attack_ms,
+            release_ms,
+        } = settings;
+        if ratio <= 1.0 {
+            return Err(DspError::new(format!(
+                "Compression ratio must exceed 1.0, got {ratio}."
+            )));
+        }
+        if knee_width_db <= 0.0 {
+            return Err(DspError::new(format!(
+                "Compression knee must be positive, got {knee_width_db} dB."
+            )));
+        }
+        Ok(Self {
+            settings,
+            lower_knee: threshold_db - knee_width_db / 2.0,
+            upper_knee: threshold_db + knee_width_db / 2.0,
+            ratio_factor: 1.0 - 1.0 / ratio,
+            attack_step: 1.0 / ((attack_ms * sample_rate / 1000.0) as usize).max(1) as f64,
+            release_step: 1.0 / ((release_ms * sample_rate / 1000.0) as usize).max(1) as f64,
+            envelope: 0.0,
+            started: false,
+        })
     }
 
-    let lower_knee = threshold_db - knee_width_db / 2.0;
-    let upper_knee = threshold_db + knee_width_db / 2.0;
-    let ratio_factor = 1.0 - 1.0 / ratio;
-    let attack_step = 1.0 / ((attack_ms * sample_rate / 1000.0) as usize).max(1) as f64;
-    let release_step = 1.0 / ((release_ms * sample_rate / 1000.0) as usize).max(1) as f64;
-
-    let mut output = Vec::with_capacity(samples.len());
-    // Python starts its envelope at 0 for the first sample and smooths from the
-    // second one on; the same here.
-    let mut envelope = 0.0;
-    for (index, &sample) in samples.iter().enumerate() {
+    pub(crate) fn push(&mut self, sample: f64) -> f64 {
+        let Compressor {
+            threshold_db,
+            knee_width_db,
+            ..
+        } = self.settings;
         let level_db = 20.0 * (sample.abs() + 1e-10).log10();
-        let reduction = if level_db > upper_knee {
-            (level_db - threshold_db) * ratio_factor
-        } else if level_db >= lower_knee {
+        let reduction = if level_db > self.upper_knee {
+            (level_db - threshold_db) * self.ratio_factor
+        } else if level_db >= self.lower_knee {
             (level_db - threshold_db + knee_width_db / 2.0).powi(2) / (2.0 * knee_width_db)
-                * ratio_factor
+                * self.ratio_factor
         } else {
             0.0
         };
-        if index > 0 {
-            envelope = if reduction > envelope {
-                reduction.min(envelope + attack_step)
+        // The first sample of the take starts with zero reduction.
+        if self.started {
+            self.envelope = if reduction > self.envelope {
+                reduction.min(self.envelope + self.attack_step)
             } else {
-                reduction.max(envelope - release_step)
+                reduction.max(self.envelope - self.release_step)
             };
         }
-        output.push(sample * 10f64.powf(-envelope / 20.0));
+        self.started = true;
+        sample * 10f64.powf(-self.envelope / 20.0)
     }
-    Ok(output)
 }

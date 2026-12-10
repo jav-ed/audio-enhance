@@ -10,6 +10,7 @@
 //! The DSP stages are ports of the Python stages of the same name in
 //! `src/audio_enhancement/` of the former Python CLI (removed 2026-12-05, in git history) and gave the same numbers. All processing is mono `f64`.
 
+pub mod denoise_plan;
 pub mod dynamics;
 pub mod error;
 pub mod filters;

@@ -18,18 +18,27 @@ impl Section {
 /// Run the sections in series from a zero state, direct form II transposed: the
 /// same arithmetic as SciPy's `sosfilt` and `lfilter`.
 pub fn sos_filter(sections: &[Section], samples: &[f64]) -> Vec<f64> {
-    let mut output = samples.to_vec();
-    for section in sections {
-        let [b0, b1, b2] = section.b;
-        let [a1, a2] = section.a;
-        let (mut z1, mut z2) = (0.0, 0.0);
-        for value in output.iter_mut() {
-            let x = *value;
-            let y = b0 * x + z1;
-            z1 = b1 * x - a1 * y + z2;
-            z2 = b2 * x - a2 * y;
-            *value = y;
-        }
+    let mut cascade = Cascade::new(sections);
+    samples.iter().map(|&x| cascade.push(x)).collect()
+}
+
+/// A cascade retains the two delay values of every section between blocks.
+pub struct Cascade(Vec<(Section, [f64; 2])>);
+
+impl Cascade {
+    pub fn new(sections: &[Section]) -> Self {
+        Self(sections.iter().map(|&s| (s, [0.0; 2])).collect())
     }
-    output
+
+    pub fn push(&mut self, mut value: f64) -> f64 {
+        for (section, [z1, z2]) in &mut self.0 {
+            let [b0, b1, b2] = section.b;
+            let [a1, a2] = section.a;
+            let next = b0 * value + *z1;
+            *z1 = b1 * value - a1 * next + *z2;
+            *z2 = b2 * value - a2 * next;
+            value = next;
+        }
+        value
+    }
 }

@@ -3,17 +3,20 @@
 use crate::error::{DspError, Result};
 
 const FRAME_SECONDS: f64 = 0.05;
-const SPEECH_RANGE_DB: f64 = 20.0;
+pub const SPEECH_RANGE_DB: f64 = 20.0;
+
+pub fn frame_samples(sample_rate: f64) -> usize {
+    (sample_rate * FRAME_SECONDS).round() as usize
+}
+
+pub fn frame_level(samples: &[f64]) -> f64 {
+    10.0 * (samples.iter().map(|x| x * x).sum::<f64>() / samples.len() as f64 + 1e-20).log10()
+}
 
 /// One flag per sample of the whole frames; a trailing partial frame is left out.
 pub fn speech_mask(samples: &[f64], sample_rate: f64) -> Result<Vec<bool>> {
-    let frame = (sample_rate * FRAME_SECONDS).round() as usize;
-    let levels: Vec<f64> = samples
-        .chunks_exact(frame)
-        .map(|chunk| {
-            10.0 * (chunk.iter().map(|x| x * x).sum::<f64>() / frame as f64 + 1e-20).log10()
-        })
-        .collect();
+    let frame = frame_samples(sample_rate);
+    let levels: Vec<f64> = samples.chunks_exact(frame).map(frame_level).collect();
     let loudest = levels.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if levels.is_empty() || loudest <= 10.0 * 1e-20f64.log10() {
         return Err(DspError::new(

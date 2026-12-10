@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use hushmic_denoiser::{Denoiser as Engine, HOP, SAMPLE_RATE};
 use sha2::{Digest, Sha256};
 
+use crate::denoise_plan;
+pub use crate::denoise_plan::{segments_for, WARM_UP_SECONDS};
 use crate::error::{DspError, Result};
 
 /// The two 48 kHz DPDFNet models. Each is pinned by the SHA-256 of the file in Ceva's
@@ -45,27 +47,6 @@ impl Model {
         )
     }
 }
-
-/// Warm-up before each parallel segment. DPDFNet-8 remembers long (it was fine-tuned on
-/// 30 to 40 s segments). Measured 2026-12-05 against the single stream, worst 10 ms /
-/// whole file: 10 s -9.0 / -34.8 dB, 20 s -15.5 / -45.3 dB, 29 s -31.0 / -58.5 dB.
-pub const WARM_UP_SECONDS: f64 = 30.0;
-
-/// How many parallel segments to use for a take. On the 15 W laptop, 10 minutes took
-/// 185 to 203 s with 2, 4, 6 or 12 segments alike (2026-12-05): the workers share one
-/// memory bus and power budget, so more segments only add warm-up work. A take shorter
-/// than two warm-ups gains nothing from splitting and runs as one stream.
-pub fn segments_for(samples: usize) -> usize {
-    let seconds = samples as f64 / SAMPLE_RATE as f64;
-    if seconds < 4.0 * WARM_UP_SECONDS {
-        1
-    } else {
-        2
-    }
-}
-// Real audio after a segment's end: the model answers 50 ms late, and zeros there
-// would change the segment's last frames.
-const LEAD_OUT_SECONDS: f64 = 0.5;
 
 pub struct Denoiser {
     model_path: PathBuf,
@@ -110,25 +91,16 @@ impl Denoiser {
         if segments == 0 {
             return Err(DspError::new("DPDFNet needs at least one segment."));
         }
-        let warm_up = (warm_up_seconds * SAMPLE_RATE as f64) as usize;
-        let lead_out = (LEAD_OUT_SECONDS * SAMPLE_RATE as f64) as usize;
-        let segment_length = samples.len().div_ceil(segments).max(1);
-        let bounds: Vec<(usize, usize)> = (0..samples.len())
-            .step_by(segment_length)
-            .map(|start| (start, (start + segment_length).min(samples.len())))
-            .collect();
-
         let results: Vec<Result<Vec<f32>>> = std::thread::scope(|scope| {
-            let workers: Vec<_> = bounds
-                .iter()
-                .map(|&(start, end)| {
-                    let lead_in = start.min(warm_up);
-                    let tail = (end + lead_out).min(samples.len());
+            let workers: Vec<_> = denoise_plan::bounds(samples.len(), segments, warm_up_seconds)
+                .map(|segment| {
+                    let lead_in = segment.core_start - segment.input_start;
                     // One ONNX session per worker: each runs single-threaded.
                     scope.spawn(move || {
-                        let output =
-                            run_stream(&mut self.engine()?, &samples[start - lead_in..tail])?;
-                        Ok(output[lead_in..lead_in + (end - start)].to_vec())
+                        let input = &samples[segment.input_start..segment.input_end];
+                        let output = run_stream(&mut self.engine()?, input)?;
+                        let count = segment.core_end - segment.core_start;
+                        Ok(output[lead_in..lead_in + count].to_vec())
                     })
                 })
                 .collect();
