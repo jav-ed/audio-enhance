@@ -43,6 +43,14 @@ if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && ps -o args= -p "$pid" | grep -
   echo "codex_worker stop: killed the local codex exec of $d (pid $pid) and its commands."
   exit 0
 fi
+# The recorded exec already died (killed, crashed, or the machine slept) without a closing
+# record: the daemon never knew this turn, so only the note is needed (seen 2026-12-08).
+if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+  echo "$turn" >> "$d/stopped_Turns.txt"
+  rm -f "$d/turn.pid"
+  echo "codex_worker stop: the local codex exec of $d (pid $pid) had already ended; turn $turn noted as stopped."
+  exit 0
+fi
 
 daemon=$(pgrep -f 'app-server --listen unix:// .*--managed-daemon' | head -1 || true)
 [ -n "$daemon" ] || die "turn $turn of $d runs, but there is no local codex exec for it and no daemon. It may run on another machine (codex_host.sh TARGET stop DIR)."

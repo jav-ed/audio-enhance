@@ -21,7 +21,7 @@ The helper is terminated and reaped after 5 minutes or sampled RSS above 4 GiB (
 
 ### Reference-update gaps
 
-Declared aliases are rewritten and verified. Project references, symlink moves, overlapping requests, and ambiguous locally bound `require` calls fail explicitly. Computed imports, arbitrary path strings, comments, and package/config metadata need manual audit. Search old paths and run the project build. `refac guide languages` and `refac move --help` list the supported forms and exact limits.
+A `.json` file is not moved: refac reports it as skipped (unsupported extension) and moves the rest of the batch, and a moved module that imports it is pointed back at its old place. `git mv` the JSON file yourself, then fix the import in the files that moved with it. Declared aliases are rewritten and verified. Project references, symlink moves, overlapping requests, and ambiguous locally bound `require` calls fail explicitly. Computed imports, arbitrary path strings, comments, and package/config metadata need manual audit. Search old paths and run the project build. `refac guide languages` and `refac move --help` list the supported forms and exact limits.
 
 ## Astro and MDX
 

@@ -2,7 +2,7 @@
 
 Use this opt-in path for a retained-release Astro site that should notify IndexNow only when its rendered, search-relevant pages genuinely change. The shared Rust `indexnow` binary owns parsing, semantic fingerprints, comparison, key verification, HTTP submission, and report generation. The website owns this adapter and its explicit site values.
 
-Do not add IndexNow automatically to every static site. What the binary does, its subcommands, and what a site needs before it qualifies (an active release symlink, a retained previous release, an HTTPS origin, a sitemap, a reviewed ownership key) are in the `web-comp-tools` skill, on its Index_Now page. This page covers the adapter: the overlay, the variables, the bootstrap state, the deploy call, and recovery.
+Do not add IndexNow automatically to every static site; the owner's docs sites are the exception, where it is mandatory (owner, 2026-12-07): Fumadocs sites (the `fuma` skill) and Starlight sites (the `starlight` skill). What the binary does, its subcommands, and what a site needs before it qualifies (an active release symlink, a retained previous release, an HTTPS origin, a sitemap, a reviewed ownership key) are in the `web-comp-tools` skill, on its Index_Now page. This page covers the adapter: the overlay, the variables, the bootstrap state, the deploy call, and recovery.
 
 Stay in this guide for routine integration and operation. Read the [IndexNow adapter contract](Detail/indexNow_Architecture.md) only when changing deployment ordering, bootstrap state, locking, or where reports are stored. Changing sitemap consumption, comparison behavior, or the report fields happens in the binary itself: the `web-comp-tools` skill names its docs.
 
@@ -50,11 +50,11 @@ Code/CI_CD/Lib/indexnow.sh             # reusable adapter entrypoint
 Code/CI_CD/Lib/IndexNow/               # reusable implementation
 Code/CI_CD/Tools/indexnow_Dry_Run.sh   # network-free candidate inspection
 Code/CI_CD/Tools/indexnow_Bootstrap.sh # one-time recovery command
-Code/CI_CD/Steps/05_Deploy.sh          # activation then notification
+Code/CI_CD/Steps/<nn>_Deploy.sh        # activation then notification
 justfile                               # human-facing commands
 ```
 
-Run production comparison on the deployment host because both retained releases already exist there. The local dry run copies only sitemap XML and HTML from the active release when the site is already initialized.
+Run production comparison on the deployment host because both retained releases already exist there. The local dry run copies only sitemap XML and HTML from the active release when the site is already initialized. Before that, on a first launch, it compares with an empty sitemap and needs no active release on the host. `indexnow_Dry_Run.sh --previous-root PATH` compares with a folder on disk instead and contacts no host.
 
 ## Explicit Variables
 
@@ -70,6 +70,8 @@ CI_INDEXNOW_ENDPOINT="https://api.indexnow.org/indexnow"
 CI_INDEXNOW_TIMEOUT_SECONDS="15"
 CI_INDEXNOW_REPORT_DIR_NAME="indexnow-reports"
 ```
+
+**The sitemap file name must exist in both releases.** The binary reads `CI_INDEXNOW_SITEMAP_PATH` in the previous release and the new one. When a framework switch changes the name (Fumadocs writes `sitemap.xml`, Starlight `sitemap-index.xml`), the first comparison after the switch fails. Keep the old name for that release: the new build also writes a flat `sitemap.xml` beside its index (the index stays as it is), and the variable keeps naming it.
 
 Do not invent defaults. A copied adapter must fail until every binary path, origin, sitemap, ownership filename, endpoint, timeout, and report location is explicit.
 
@@ -97,14 +99,14 @@ Do not store it in Git or inside the Caddy-served `dist/` tree. See the architec
 
 ## Deploy Integration
 
-Integrate the adapter into `Code/CI_CD/Steps/05_Deploy.sh`:
+Integrate the adapter into the site's deploy step (`Code/CI_CD/Steps/<nn>_Deploy.sh`; the number differs between sites):
 
 1. Source `Code/CI_CD/Lib/indexnow.sh`.
 2. Keep the site's existing validation, upload, and atomic activation flow.
-3. Call `ci_indexnow_notify_remote` with the exact previous target, current target, and release name after activation.
+3. Call `ci_indexnow_notify_remote` with the exact previous target, current target, and release name after activation. On a first launch there is no previous target: pass it empty, because bootstrap mode submits the whole sitemap and does not read it. Do not refuse the deploy for a missing active link.
 4. Apply retention only after notification and report finalization succeed (retention rule: [Release layout, retention and rollback](../../Architecture/release_Layout.md)).
 
-Do not change build steps 01 through 04 for IndexNow. The deployment state machine and exact-release invariants live in the architecture detail.
+Do not change the steps before the deploy for IndexNow. The deployment state machine and exact-release invariants live in the architecture detail.
 
 ## Failure and Recovery
 
@@ -126,6 +128,18 @@ IndexNow_Bootstrap:
 
 A stale lock or malformed report requires explicit diagnosis. Do not delete either automatically because it may represent interrupted external state.
 
+**A failed incremental run is not retried by the next deploy.** The next run compares its release with the one active before it, which is the release whose notification failed, so pages that changed in the failed release and not again are never announced (found 2026-12-07; the [adapter contract](Detail/indexNow_Architecture.md#known-gaps) has the cause). Before the next push, submit the failed pair by hand on the deployment host. Both releases are still there, because the failure skipped retention; the failed run's log names them (`previous` is the target `dist` pointed to before that deploy, `current` the release it activated):
+
+```bash
+ssh <deploy-host> '<CI_INDEXNOW_REMOTE_BIN> submit-releases \
+  --site-url <CI_INDEXNOW_SITE_URL> --sitemap <CI_INDEXNOW_SITEMAP_PATH> \
+  --previous-root <lane>/<previous-release> --current-root <lane>/<current-release> \
+  --key-file <lane>/<current-release>/<CI_INDEXNOW_KEY_FILE_NAME> \
+  --report <lane>/<CI_INDEXNOW_REPORT_DIR_NAME>/<current-release-name>.json'
+```
+
+Add `--extensionless-page-urls` when the site sets `CI_INDEXNOW_EXTENSIONLESS_URLS="true"` (Fumadocs). The binary fetches the public key URL and compares it with the key file, so this works as long as the site still serves the same key. After a later green deploy it still works while both releases are among the retained ones (`CI_DEPLOY_KEEP_RELEASES`); once retention has removed one of them, the missed pages are announced only when they change again. A failed bootstrap needs none of this: `IndexNow_Bootstrap` covers it, and the next deploy bootstraps anyway while `bootstrap.json` is missing.
+
 ## Verification
 
 Before activation, prove:
@@ -135,10 +149,7 @@ find Code/CI_CD/Lib/IndexNow Code/CI_CD/Tools -type f -name '*.sh' -exec bash -n
 bash -n Code/CI_CD/Lib/indexnow.sh
 bash -n Code/CI_CD/Steps/05_Deploy.sh
 just --list
-just Step_01_Install
-just Step_02_Build
-just Step_03_Og_Images
-just Step_04_Compress
+just Step_01_Install          # then the site's build, card and compress recipes, in pipeline order
 just IndexNow_Dry_Run
 ```
 

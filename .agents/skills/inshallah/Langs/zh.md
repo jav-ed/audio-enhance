@@ -4,7 +4,7 @@
 
 The phonetic rendering is 因沙安拉 (yīnshā ānlā). Apply consistently. Roman-script "inshallah" inside Chinese text is not the standard.
 
-**Why a phonetic transliteration and not a native phrase.** The project's doctrine is built around the specific conditional-modal function of inshallah ("if Allah wills" attached to a future or uncertain action). Theologically adjacent Hui phrases like 托靠真主 ("trust in Allah," closer to *tawakkul*) express a faith posture rather than a conditional modal, and are not grammatical substitutes. Lexical consistency with the Arabic original is therefore preferred. Substitutes proposed on theological-adjacency grounds should be rejected unless they preserve the conditional-modal function.
+**Why a phonetic transliteration and not a native phrase.** inshallah cannot be translated, only explained (the main guide, "No translation"), so Chinese keeps the word itself, as English keeps it in Latin letters. A phrase such as 托靠真主 ("trust in Allah") names one thing the word holds, *tawakkul*, not the word, so it is not a substitute.
 
 ## What is provisional
 
@@ -51,7 +51,7 @@ Subject-adjacent is also acceptable: 我们因沙安拉不会出问题. Insertio
 
 ### No comma
 
-The "no comma" doctrine from the main file holds in Chinese as well. Although Chinese ，technically functions differently from a Western parenthetical comma (more like a breath or clause-organizing marker), allowing it around inshallah would create a doctrinal exception that weakens the project-wide rule. The flowing, un-comma'd form is the standard.
+The "no comma" doctrine from the main file holds in Chinese as well. Although Chinese ，technically functions differently from a Western parenthetical comma (more like a breath or clause-organizing marker), allowing it around inshallah would create an exception that weakens the main guide's rule. The flowing, un-comma'd form is the standard.
 
 - Correct: 因沙安拉我会添加
 - Avoid: 因沙安拉，我会添加
@@ -70,6 +70,6 @@ Native validation should come from a Muslim Chinese speaker (Hui or other Mandar
 
 ### Specific question on vocabulary
 
-In actual Hui Mandarin Muslim speech, is inshallah directly borrowed phonetically (因沙安拉), or is its conditional-modal function expressed through a different established Islamic phrase? If the latter, name the phrase, and confirm whether it preserves the specific "if Allah wills" conditional force or only an adjacent theological posture (e.g. *tawakkul* / 托靠真主). The project's preference is lexical continuity with the Arabic; only a substitute that genuinely preserves the conditional-modal function would justify deviating from 因沙安拉.
+In actual Hui Mandarin Muslim speech, is inshallah borrowed phonetically (因沙安拉), or written another way that still says the word itself? Name any established spelling. A phrase that names only one thing the word holds (such as *tawakkul* / 托靠真主) is not the word; the preference is continuity with the Arabic, so 因沙安拉 stays unless a spelling of the same word is more established.
 
 Do not apply rules from other languages by analogy. Treat the model-derived rule as a working default until native validation replaces it.

@@ -17,6 +17,14 @@ Western grammar tools do not understand this. They flag inshallah and try to iso
 
 The rules below are not arbitrary preferences. They reflect how a confident Muslim speaks.
 
+## No translation
+
+inshallah cannot be translated, only explained. "If Allah wills" glosses its Arabic parts; it does not carry what the word holds for a Muslim. So a text does not give an English rendering as its meaning: not beside the word, not in a gloss under it, not as "usually translated as" or "that is where the translation stops", which hands the reader a translation right after saying there is none. Showing how it is said (In shā' Allāh) is fine. A quoted ayah keeps its credited translation: that renders the ayah, not the word.
+
+## Not a polite maybe
+
+inshallah does not weaken a sentence. The work behind it is done as well as we can do it; the word says who decides the outcome. A sentence with inshallah commits as much as one without it; it only does not claim control over the result. It is not a way to avoid a commitment, and a text should not read as if it were.
+
 ## The Core Rule
 
 **inshallah** flows mid-sentence as a natural helper word, the way a modal verb does. It is not tacked onto the end with a comma.
@@ -55,11 +63,11 @@ Overlaps in spirit with case 2, but applied to the present rather than the past.
 **5. Hope that something will NOT happen.** When the speaker hopes for the absence or non-occurrence of something, inshallah sits next to the negation. The negation belongs to the action, not to the hope. The position varies by how each language carries negation.
 
 In English, where negation is wrapped into the contracted auxiliary (can't, won't, doesn't), inshallah goes before that contracted form:
-- "Pricing inshallah can't change overnight."
+- "The update inshallah won't need a restart."
 - "The deployment inshallah won't break anything."
 - "The site inshallah won't go down during the launch."
 
-Wrong position inverts the meaning: "Pricing can't inshallah change" reads as "hopefully impossible to change," not "hopefully won't change."
+Wrong position inverts the meaning: in "The deployment won't inshallah break anything" the negation wraps inshallah, so the hope attaches to the breaking, not to its absence.
 
 Cases 2, 3, and 4 blend into each other. Do not force a clean separation. If it carries uncertainty, inshallah belongs there.
 

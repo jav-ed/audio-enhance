@@ -3,7 +3,7 @@ name: artcraft
 description: Drives storytold's "craft" family of headless-scriptable Rust creative tools (EffectCraft, VectorCraft, PhotoCraft, SoundCraft, FilmCraft) through their CLIs, and keeps them updated from source. Use when building, scripting or rendering with one of these tools, or when a project needs one installed or refreshed to its latest version.
 ---
 
-# Artcraft
+# artcraft
 
 storytold's family of Rust desktop creative apps, each shipping a GUI and a separate `<name>-cli`: EffectCraft (motion graphics and compositing), VectorCraft (vector graphics), PhotoCraft (photo editing), SoundCraft (audio workstation), FilmCraft (video encoding). Drive them headlessly through the CLI, never the GUI. This page covers what all five share: installing, updating and discovering commands. Each tool's own knowledge lives in its folder, linked at the end. The repos release roughly daily, so update before trusting old behavior or assuming an old bug is still there.
 

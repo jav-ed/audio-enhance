@@ -48,6 +48,10 @@ The skill links to one repository's docs, uses an absolute path, links another s
 
 Every pitfall anyone hit once is added to the skill, until the few that change decisions drown. Record a new gotcha beside the affected code and in that repository's docs first, and promote it to the skill only when it keeps changing decisions.
 
+## Rules where defaults belong
+
+Every line says always, never or must, so the agent treats a good suggestion as a law: it follows the letter in a case the rule did not foresee and stops looking for a better way. Most guidance is a default that fits most cases; write it with its reason ("prefer X, because Y") and keep firm words for what breaks without them. See [How firmly a skill speaks](../SKILL.md#how-firmly-a-skill-speaks).
+
 ## Project rules written into the skill
 
 A project edits its copy of a skill to fit itself, or a rule that only one project needs is added to the vault's skill. The next sync erases the first, and the second reaches every project. Keep the skill general and give a customisable subject an override map in the project's docs. See [Repository overrides](repository_Overrides.md).

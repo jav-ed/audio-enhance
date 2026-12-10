@@ -142,6 +142,8 @@ If either Woodpecker activation or Forgejo webhook is missing, use [repo trigger
 
 ## 8. First Production Push
 
+**A new domain resolves on the agent host first.** The deploy's health check runs on the agent host, so the name must resolve there, not only on public resolvers. Create the DNS record before anyone looks the name up on that machine. A lookup made before the record exists is cached as "no such name" for the zone's negative TTL (30 minutes for a Cloudflare zone, the last field of its SOA), and the health check fails and rolls back for that whole time. Check with `getent hosts <domain>` on the agent host before the push. If it fails, wait for the cache to run out; do not change the resolver.
+
 Commit and push when the project is ready for the guarded `main` trigger check:
 
 ```bash

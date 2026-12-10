@@ -14,6 +14,7 @@ normal deployment, use the [IndexNow operator guide](../indexNow_Notifications.m
 - [Bootstrap and incremental state](#bootstrap-and-incremental-state)
 - [Deployment transaction](#deployment-transaction)
 - [Failure and concurrency](#failure-and-concurrency)
+- [Known gaps](#known-gaps)
 - [Report contract](#report-contract)
 - [Maintenance checklist](#maintenance-checklist)
 
@@ -107,6 +108,32 @@ recovery refuse before any network request.
 Incremental reports use one final path per release identifier and are never
 silently overwritten. An empty incremental candidate set is successful and
 does not contact IndexNow.
+
+## Known Gaps
+
+Two gaps of the adapter, found in a review on 2026-12-07 and left open on purpose: each needs a rare
+failure or a race, and a fix changes the adapter of every site that copies this overlay, so it belongs
+here, in `Template/IndexNow/`, and then in each site. Until then the operator guide says how to recover
+from the first.
+
+1. **A failed incremental notification is never retried.** Incremental mode compares the release that
+   was active before the deploy with the new one (release selection, above), and nothing records which
+   release IndexNow last heard about. When the notification of release B fails after activation, the
+   next deploy compares B with C, so a page that changed from A to B and not again in C is never
+   announced. Likely only when IndexNow, the key fetch or the host fails during one run; the cost is
+   missed pages, not wrong ones, because their sitemap dates still change. A fix records the last
+   successfully notified release beside `bootstrap.json` and compares from it, or keeps the failed pair
+   and makes the next run submit it before its own. Recovery by hand: the operator guide, "Failure and
+   recovery".
+2. **A bootstrap can be submitted twice under contention.** `remote_Submission.sh` checks that neither
+   the final nor the temporary report exists before it takes the lock, and does not check again after.
+   A second process (the deploy and `IndexNow_Bootstrap` by hand, at the same moment) can pass the
+   check, wait, take the lock after the first has finalized its report and released the lock, submit
+   the whole site again and replace `bootstrap.json`. Likely only when someone runs the recovery command
+   while a deploy runs; the cost is one duplicate full-site submission. A fix repeats the report check
+   after `mkdir "$lock_path"`. In the same place: `state.sh` accepts bootstrap evidence whose `batches`
+   is an empty array, while "Bootstrap and incremental state" above requires at least one batch; the
+   check should require `(.submission.batches | length) > 0`.
 
 ## Report Contract
 

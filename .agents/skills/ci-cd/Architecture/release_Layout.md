@@ -47,7 +47,9 @@ ssh <deploy-host> "ls -lt <deployment-root>/<domain>/main/releases/"
 ssh <deploy-host> "ln -sfn releases/<release-id> <deployment-root>/<domain>/main/dist"
 ```
 
-Automatically, a deploy step that has live checks re-points the symlink at the previous release when a check fails, and removes the link again on a first release that has no previous one. The generic template has no live check. The Fumadocs pipeline adds a health URL (`CI_HEALTH_URL`) and one live social card (`CI_CARD_URL`, `CI_CARD_TYPE`), both with this rollback. A release that is wrong but still answers `200` is not caught by it; the check step before the deploy is the guard for that. A failed IndexNow notification does not roll back: the release stays active, the pipeline fails, and pruning is skipped.
+**Across a framework switch the symlink is not enough.** The site block in Web_Runtime is written for the framework: a Fumadocs block falls back to `/_shell.html`, an Astro block to `/404.html` behind `try_files {path}/index.html {path}`. Rolling back past the switch needs the old block too: change it on the PC with `just runtime-drift` before and after, as for any Caddy change, then re-point the symlink. Prefer fixing forward.
+
+Automatically, a deploy step that has live checks re-points the symlink at the previous release when a check fails, and removes the link again on a first release that has no previous one. The generic template has no live check. The docs pipelines (Fumadocs and Starlight) add a health URL (`CI_HEALTH_URL`) and one live social card (`CI_CARD_URL`, `CI_CARD_TYPE`), both with this rollback. A release that is wrong but still answers `200` is not caught by it; the check step before the deploy is the guard for that. A failed IndexNow notification does not roll back: the release stays active, the pipeline fails, and pruning is skipped.
 
 ## Overriding it in a repository
 

@@ -74,6 +74,12 @@ The detail page must reciprocate: open by saying it is developer background, nam
 
 `Detail/` is contextual long-tail material, not a mandatory folder for every skill. If architecture is a major first-class domain used independently across the skill, create a purpose-shaped `Architecture/` folder instead. If operator and developer information are always needed together, keep them together rather than splitting by title alone.
 
+## How firmly a skill speaks
+
+A skill hands the agent good standards: the way that fits most cases, with its reason beside it, so the agent can take it as it is most of the time and still notice when a case is different. Write guidance as defaults and suggestions ("a good default is…", "prefer…, because…"), not as orders. An agent handed a list of always and never reproduces the list and stops looking for something better, and a rule without its reason cannot be weighed against the case in front of it.
+
+Firm words stay for the few things that really are fixed: an agreement two files depend on (a name, a key, a path), a safety or legal boundary, and a decision the owner has made. Give each its reason, so it reads as a reason and not as a habit. Everything else leaves the agent free to do better when it has a reason to. For a subject that varies per project, label each piece contract, default or starting point (see [Repository overrides](References/repository_Overrides.md)). The `design-md` skill applies the same idea to a project's design file.
+
 ## Independence
 
 A skill is copied into many repositories and read by an agent that knows nothing about the one it was written in. Test every link, command and path: does it still work after the folder is copied into an unrelated repository?
@@ -150,6 +156,7 @@ Before declaring the skill done:
 - Each linked reference or domain file follows the same orientation + common case + links pattern. No linked file is a dump.
 - Operator pages contain normal usage without requiring developer internals; contextual maintainer material lives under singular `Detail/` with explicit read/skip labels in both directions.
 - Independent: the common case still works after the folder is copied into an unrelated repository; every path is relative and every other skill is named, not linked.
+- Guidance reads as good defaults with their reasons; firm words appear only for agreements between files, safety or legal boundaries and the owner's decisions, each with its reason.
 - If the subject varies per project (design, voice, structure, a cost or benefit bar), the page that carries the overridable guidance names one exact path, chosen to fit the skill, with the full mechanism in one paragraph; if it only documents a tool or a fixed procedure, it names none. Guidance that is only a suggestion is labelled a starting point.
 - Self-test: if the agent only reads SKILL.md, can it do the common case end-to-end?
 
@@ -158,6 +165,6 @@ Before declaring the skill done:
 - [Process](References/process.md): drafting a skill from scratch with the user, gathering requirements, reviewing, iterating.
 - [Shipping skills with skillmirror](References/skillmirror.md): the full command set for moving a skill between a project and the vault and out to every other project: `promote`, `sync`, `adopt`, `new`, `init`, and the read-only `diff`, `status`, `changes`, `doctor`, `info`, `undo`. Read it before promoting a change, adopting a project's skill into the vault, or bootstrapping a new project.
 - [Labels and descriptions](References/labels.md): rules for the frontmatter description and inline link descriptions, with format, character limits, length guidance, and worked good/bad examples.
-- [Failure modes](References/failure_Modes.md): over-splitting, misjudged common case, atomization, premature linker creation, and other ways the navigation-first pattern gets misapplied.
+- [Failure modes](References/failure_Modes.md): over-splitting, misjudged common case, rules where defaults belong, atomization, premature linker creation, and other ways the navigation-first pattern gets misapplied.
 - [Repository overrides](References/repository_Overrides.md): when a skill needs a place for the project's own rules, one named path chosen to fit the skill, and the two scales (a single inline fact versus facts scattered across many pages). Read it when the skill's subject varies per project, such as design, voice or content structure.
 - [When to add code](References/code.md): criteria for bundling executable helpers in the skill, and when generated code is fine.

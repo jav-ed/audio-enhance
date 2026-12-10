@@ -51,7 +51,7 @@ Run everything from the project root (a git repository). The script is `Code/cod
    .agents/skills/codex-worker/Code/codex_worker.sh queue Scratch/Codex_Workers/Codex_1 "Also keep the old flag name working."
    .agents/skills/codex-worker/Code/codex_worker.sh replies Scratch/Codex_Workers/Codex_1 2
    ```
-7. **Stop it when needed:** `stop` ends the running turn and kills the commands it started; the worker keeps its session and takes the next `send` (tested for a first turn, a daemon turn and a turn on g12).
+7. **Stop it when needed:** `stop` ends the running turn and kills the commands it started; the worker keeps its session and takes the next `send` (tested for a first turn, a daemon turn and a turn on g12). A first turn whose process already died, which `status` still shows as running, is only noted as stopped.
    ```bash
    .agents/skills/codex-worker/Code/codex_worker.sh stop Scratch/Codex_Workers/Codex_1
    ```
