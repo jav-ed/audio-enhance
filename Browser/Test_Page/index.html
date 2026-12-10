@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Audio Enhance test page</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, sans-serif; color-scheme: light; color: #242424; background: #fff; }
+    body { margin: 0; }
+    main { max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; }
+    h1 { margin-bottom: .25rem; line-height: 1.15; }
+    h2 { font-size: 1.25rem; margin-bottom: .4rem; }
+    fieldset { margin: 1rem 0; border: 1px solid #ccc; padding: .8rem 1rem; }
+    #drop { border: 1px dashed #888; padding: 1rem; overflow-wrap: anywhere; }
+    #drop[data-over] { outline: 2px solid #444; }
+    #file { max-width: 100%; }
+    button, select, input { font: inherit; }
+    button { padding: .3rem .8rem; }
+    label { display: block; }
+    progress, audio { display: block; width: 100%; }
+    progress { height: 1.2rem; }
+    [role=alert] { color: #9e231f; overflow-wrap: anywhere; }
+    .track { margin-block: 1rem; }
+    #status, #remaining, #detail { overflow-wrap: anywhere; }
+    #model-download { margin-block: 1rem; padding: .8rem 1rem; border: 1px solid #ccc; }
+    #model-status { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+    @media (max-width: 32rem) { main { margin-top: 1.5rem; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Audio Enhance</h1>
+  <p>Reduce noise in a local audio or video recording. The recording stays on this device.</p>
+  <section id="model-download" aria-label="Required files" hidden>
+    <p id="model-status" role="status"></p>
+    <button id="model-stop" hidden>Stop</button>
+    <button id="model-start" hidden>Download files</button>
+  </section>
+
+  <div id="drop">
+    <label for="file">Drop a recording here or choose a file</label>
+    <input id="file" type="file" accept=".wav,.wave,.mp3,.m4a,.aac,.ogg,.opus,.flac,.webm,.mp4,.mov,audio/*,video/*">
+    <div id="filename" hidden></div>
+  </div>
+  <fieldset>
+    <legend>Processing</legend>
+    <label><input id="fast" type="checkbox"> Use the fast model (DPDFNet-2)</label>
+    <label>Backend
+      <select id="backend" aria-describedby="gpu-detail">
+        <option value="cpu" selected>CPU (WASM)</option>
+        <option id="gpu" value="gpu" disabled>GPU (WebGPU)</option>
+      </select>
+    </label>
+    <small id="gpu-detail"></small>
+    <label>WASM threads
+      <select id="threads">
+        <option value="1">1 thread</option>
+        <option id="four" value="4" disabled>4 threads</option>
+      </select>
+    </label>
+    <small id="isolation" hidden>4 threads require cross-origin isolation.</small>
+  </fieldset>
+  <button id="enhance" disabled>Enhance</button>
+  <button id="cancel" hidden>Cancel</button>
+
+  <section id="progress-area" aria-label="Processing progress" hidden>
+    <p id="status" role="status"></p>
+    <progress id="progress" aria-label="Denoising progress" hidden></progress>
+    <p id="remaining" hidden></p>
+  </section>
+  <p id="error" role="alert" hidden></p>
+
+  <section id="result" hidden>
+    <h2>Result</h2>
+    <p id="detail"></p>
+    <div class="track">
+      <label for="before">Before</label>
+      <audio id="before" controls preload="metadata"></audio>
+    </div>
+    <div class="track">
+      <label for="after">After</label>
+      <audio id="after" controls preload="metadata"></audio>
+    </div>
+    <p><a id="download" download>Download the 48 kHz float WAV</a></p>
+  </section>
+</main>
+<script type="module">
+  import { createEnhancer } from "../Engine/index.js";
+  import { setupDownload } from "../Test_Page/model-download.js";
+  import { models, runtimes } from "../Generated/Public/assets.js";
+
+  const $ = (id) => document.getElementById(id);
+  $("four").disabled = !crossOriginIsolated;
+  $("isolation").hidden = crossOriginIsolated;
+  const local = (folder, name) => new URL(`../Generated/Local/${folder}/${name}`, import.meta.url);
+  const engine = createEnhancer({
+    modelUrls: { fast: local("Models", models["2"].name), full: local("Models", models["8"].name) },
+    wasmUrls: { cpu: local("Ort", runtimes.cpu.name), gpu: local("Ort", runtimes.gpu.name) },
+  });
+  const downloads = setupDownload(engine, $("fast"), $("backend"));
+  let file;
+  let chooseId = 0;
+  let job;
+  let result;
+  let urls = [];
+
+  const stages = {
+    decoding: "Decoding the recording",
+    analysing: "Measuring the recording",
+    model: "Preparing the selected noise model",
+    denoising: "Reducing noise",
+    restoring: "Restoring tone and levelling",
+    exporting: "Writing the WAV files",
+  };
+
+  function showError(error) {
+    $("error").textContent = error.message ?? String(error);
+    $("error").hidden = false;
+  }
+
+  engine.capabilities().then(({ webgpu }) => {
+    $("gpu").disabled = !webgpu.available;
+    if (!webgpu.available) {
+      $("gpu-detail").textContent = webgpu.reason;
+      return;
+    }
+    const info = webgpu.adapterInfo;
+    $("gpu-detail").textContent = info?.description || [info?.vendor, info?.architecture].filter(Boolean).join(" ");
+  }).catch(showError);
+
+  function backendLabel(backend) {
+    return backend === "gpu" ? "GPU (WebGPU)" : "CPU (WASM)";
+  }
+
+  async function clearResult() {
+    $("result").hidden = true;
+    for (const id of ["before", "after"]) {
+      $(id).removeAttribute("src");
+      $(id).load();
+    }
+    $("download").removeAttribute("href");
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    const previous = result;
+    result = null;
+    await previous?.dispose();
+  }
+
+  function showStatus(text) {
+    $("progress-area").hidden = false;
+    $("status").textContent = text;
+    $("progress").hidden = true;
+    $("remaining").hidden = true;
+  }
+
+  async function selectFile(next, dropped = false) {
+    const selection = ++chooseId;
+    job?.abort();
+    $("enhance").disabled = true;
+    $("error").hidden = true;
+    if (dropped) $("file").value = "";
+    $("filename").hidden = !dropped;
+    $("filename").textContent = dropped && next ? next.name : "";
+    file = next;
+    engine.cancelPreparation();
+    try {
+      await clearResult();
+      if (selection !== chooseId) return;
+      $("progress-area").hidden = !next;
+      if (!next) return;
+      showStatus("Loading the audio engine");
+      await engine.prepare(next, { backend: $("backend").value });
+      if (selection !== chooseId) return;
+      showStatus("Ready to enhance");
+      $("enhance").disabled = false;
+    } catch (error) {
+      if (selection !== chooseId) return;
+      $("progress-area").hidden = true;
+      showError(error);
+    }
+  }
+
+  function showProgress(state) {
+    const { stage, completedHops, totalHops, etaSeconds, threads, model, backend } = state;
+    const label = model ? `${stages[stage]} with ${model} · ${backendLabel(backend)} · ${threads} WASM ${threads === 1 ? "thread" : "threads"}` : stages[stage];
+    showStatus(label);
+    if (stage === "denoising") {
+      const percent = Math.floor(completedHops / totalHops * 100);
+      $("progress").max = totalHops;
+      $("progress").value = completedHops;
+      $("progress").hidden = false;
+      $("remaining").hidden = false;
+      const seconds = Math.ceil(etaSeconds ?? 0);
+      const time = seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`;
+      $("remaining").textContent = etaSeconds === null
+        ? `${percent}% · estimating time` : `${percent}% · about ${time} remaining`;
+    }
+  }
+
+  $("file").addEventListener("change", () => selectFile($("file").files[0]));
+  const drop = $("drop");
+  drop.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    drop.dataset.over = "";
+  });
+  drop.addEventListener("dragleave", () => delete drop.dataset.over);
+  drop.addEventListener("drop", (event) => {
+    event.preventDefault();
+    delete drop.dataset.over;
+    selectFile(event.dataTransfer.files[0], true);
+  });
+  $("cancel").addEventListener("click", () => job?.abort());
+
+  $("enhance").addEventListener("click", async () => {
+    const selection = chooseId;
+    const controller = job = new AbortController();
+    const started = performance.now();
+    $("error").hidden = true;
+    $("enhance").disabled = true;
+    $("fast").disabled = true;
+    $("backend").disabled = true;
+    $("threads").disabled = true;
+    $("cancel").hidden = false;
+    try {
+      await clearResult();
+      showStatus("Starting enhancement");
+      downloads.startIfNeeded();
+      const next = await engine.enhance(file, {
+        fast: $("fast").checked,
+        backend: $("backend").value,
+        threads: Number($("threads").value),
+        signal: controller.signal,
+        onProgress: (progress) => { if (selection === chooseId) showProgress(progress); },
+      });
+      if (selection !== chooseId) {
+        await next.dispose();
+        return;
+      }
+      result = next;
+      urls = [next.before, next.wav].map((blob) => URL.createObjectURL(blob));
+      $("before").src = urls[0];
+      $("after").src = urls[1];
+      $("download").href = urls[1];
+      $("download").download = next.downloadName;
+      $("detail").textContent = `${next.duration.toFixed(2)} s · ${next.model} · ${backendLabel(next.backend)} · ${next.threads} WASM ${next.threads === 1 ? "thread" : "threads"}`;
+      $("progress-area").hidden = true;
+      $("result").hidden = false;
+      const { wav, before, dispose, ...metrics } = next;
+      document.dispatchEvent(new CustomEvent("audio-enhance-result", {
+        detail: { ...metrics, bytes: wav.size, endToEndMs: performance.now() - started },
+      }));
+    } catch (error) {
+      if (selection !== chooseId) return;
+      if (error.name === "AbortError") showStatus("Cancelled");
+      else {
+        $("progress-area").hidden = true;
+        showError(error);
+      }
+    } finally {
+      if (job === controller) {
+        job = null;
+        $("fast").disabled = false;
+        $("backend").disabled = false;
+        $("threads").disabled = false;
+        $("cancel").hidden = true;
+        if (selection === chooseId) $("enhance").disabled = false;
+      }
+    }
+  });
+</script>
+</body>
+</html>
