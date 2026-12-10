@@ -2,6 +2,7 @@
 //! to [-1, 1] by the format's largest magnitude, two channels are averaged, float
 //! input above full scale is scaled down to exactly full scale, output is mono f32.
 
+use std::io::Read;
 use std::path::Path;
 
 use crate::error::{DspError, Result};
@@ -26,30 +27,10 @@ pub fn read_mono(path: &Path) -> Result<MonoAudio> {
 /// Read at the stored level: a hot float WAV keeps its overs, so analysis can report
 /// its real loudness and true peak.
 pub fn read_mono_level_preserving(path: &Path) -> Result<MonoAudio> {
-    let fail = |error: hound::Error| {
-        DspError::new(format!(
-            "Could not read WAV file '{}': {error}",
-            path.display()
-        ))
-    };
-    let mut reader = hound::WavReader::open(path).map_err(fail)?;
-    let spec = reader.spec();
-    let interleaved: Vec<f32> = match spec.sample_format {
-        hound::SampleFormat::Float => reader
-            .samples::<f32>()
-            .collect::<std::result::Result<_, _>>()
-            .map_err(fail)?,
-        hound::SampleFormat::Int => {
-            let scale = (1i64 << (spec.bits_per_sample - 1)) as f32;
-            reader
-                .samples::<i32>()
-                .map(|s| s.map(|v| v as f32 / scale))
-                .collect::<std::result::Result<_, _>>()
-                .map_err(fail)?
-        }
-    };
     let source = path.display().to_string();
-    let samples = mix_to_mono(&interleaved, spec.channels as usize, &source)?;
+    let mut reader = hound::WavReader::open(path).map_err(|error| read_error(&source, error))?;
+    let sample_rate = reader.spec().sample_rate;
+    let samples = read_mono_block(&mut reader, usize::MAX, &source)?;
     if samples.is_empty() {
         return Err(DspError::new(format!(
             "WAV file '{source}' contains no samples."
@@ -58,8 +39,40 @@ pub fn read_mono_level_preserving(path: &Path) -> Result<MonoAudio> {
     require_plausible_peak(&samples, &source)?;
     Ok(MonoAudio {
         samples,
-        sample_rate: spec.sample_rate,
+        sample_rate,
     })
+}
+
+/// Read up to `frames` complete frames. The caller can scan the returned blocks
+/// for a whole-take peak before fitting headroom.
+pub fn read_mono_block<R: Read>(
+    reader: &mut hound::WavReader<R>,
+    frames: usize,
+    source: &str,
+) -> Result<Vec<f32>> {
+    let spec = reader.spec();
+    let count = frames.saturating_mul(usize::from(spec.channels));
+    let interleaved: Vec<f32> = match spec.sample_format {
+        hound::SampleFormat::Float => reader
+            .samples::<f32>()
+            .take(count)
+            .collect::<std::result::Result<_, _>>()
+            .map_err(|error| read_error(source, error))?,
+        hound::SampleFormat::Int => {
+            let scale = (1i64 << (spec.bits_per_sample - 1)) as f32;
+            reader
+                .samples::<i32>()
+                .take(count)
+                .map(|s| s.map(|v| v as f32 / scale))
+                .collect::<std::result::Result<_, _>>()
+                .map_err(|error| read_error(source, error))?
+        }
+    };
+    mix_to_mono(&interleaved, spec.channels as usize, source)
+}
+
+fn read_error(source: &str, error: hound::Error) -> DspError {
+    DspError::new(format!("Could not read WAV file '{source}': {error}"))
 }
 
 /// Average the channels: the one mixdown for WAV, video and analysis. An average keeps

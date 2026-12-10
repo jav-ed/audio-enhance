@@ -9,9 +9,9 @@
 //!    then `restore`.
 //! 3. `apply_voice_chain`: tone, dynamics, delivery level.
 
-use crate::dynamics::{compress, de_ess, Compressor};
+use crate::dynamics::{compressor::Envelope, de_esser::DeEsser, Compressor};
 use crate::error::{DspError, Result};
-use crate::filters::{butterworth, eq, sos_filter};
+use crate::filters::{butterworth, eq, sos::Cascade};
 use crate::{loudness, true_peak};
 
 pub const WORKING_LUFS: f64 = -23.0;
@@ -22,7 +22,7 @@ pub const DENOISE_ATTENUATION_LIMIT_DB: f32 = 18.0;
 // two speakers, at or above YouTube's -14. See Voice_Workflow/gain_Levels.md and goal.md.
 pub const DELIVERY_LUFS: f64 = -16.0;
 pub const CEILING_DBTP: f64 = -1.0;
-const LIMITER_HOLD_MS: f64 = 5.0;
+pub const LIMITER_HOLD_MS: f64 = 5.0;
 
 /// Bring the take to the working loudness. Returns f32, like the Python step, since
 /// the denoiser works in f32.
@@ -42,34 +42,61 @@ pub fn apply_voice_chain(
     ceiling_dbtp: f64,
 ) -> Result<Vec<f32>> {
     validate(samples)?;
-    // Each stage replaces `working`, so the previous buffer is freed at once; with
-    // shadowing, a 10-minute take held every stage's copy (2.9 GB).
-    let mut working: Vec<f64> = samples.to_vec();
-
-    // Every value traces back to a measured problem in our recordings, see
-    // Project_Manag/Docs/Investigation/Voice_Workflow/ (diagnosis.md, options.md, results.md).
-    // Rumble only: a gentle 2nd-order Butterworth at 70 Hz (-2 dB at 80 Hz, flat by
-    // 150 Hz) keeps the chest of the voice.
-    working = sos_filter(&butterworth::high_pass(2, 70.0, sample_rate)?, &working);
-    // Gentle leveling; the threshold assumes the working loudness above.
-    let leveling = Compressor {
-        threshold_db: -24.0,
-        ratio: 2.5,
-        knee_width_db: 10.0,
-        attack_ms: 12.0,
-        release_ms: 120.0,
-    };
-    working = compress(&working, sample_rate, leveling)?;
-    // De-ess after compression and before any treble boost.
-    working = de_ess(&working, sample_rate, 4500.0, 8500.0, -36.0, 4.0)?;
-    // Clarity and air: presence sat about 27 dB under the low-mids in the source.
-    working = eq::peaking(&working, sample_rate, 3200.0, 2.5, 0.8)?;
-    working = eq::high_shelf(&working, sample_rate, 10000.0, 2.0, 1.0)?;
+    let mut stages = VoiceStages::new(sample_rate)?;
+    let working = stages.process(samples);
     // Deliver: loudness target first, then the true-peak ceiling, since a LUFS gain has
     // no peak guarantee of its own.
-    working = loudness::normalize(&working, sample_rate, target_lufs)?;
-    working = true_peak::limit(&working, sample_rate, ceiling_dbtp, LIMITER_HOLD_MS)?;
+    let working = loudness::normalize(&working, sample_rate, target_lufs)?;
+    let working = true_peak::limit(&working, sample_rate, ceiling_dbtp, LIMITER_HOLD_MS)?;
     Ok(working.into_iter().map(|x| x as f32).collect())
+}
+
+/// Stateful voice filters and dynamics, between restoration and delivery gain.
+pub struct VoiceStages {
+    rumble: Cascade,
+    leveling: Envelope,
+    sibilance: DeEsser,
+    clarity: Cascade,
+}
+
+impl VoiceStages {
+    pub fn new(sample_rate: f64) -> Result<Self> {
+        // The choice of bands and dynamics is documented in the Voice_Workflow investigation.
+        let rumble = Cascade::new(&butterworth::high_pass(2, 70.0, sample_rate)?);
+        let leveling = Envelope::new(
+            sample_rate,
+            Compressor {
+                threshold_db: -24.0,
+                ratio: 2.5,
+                knee_width_db: 10.0,
+                attack_ms: 12.0,
+                release_ms: 120.0,
+            },
+        )?;
+        let sibilance = DeEsser::new(sample_rate, 4500.0, 8500.0, -36.0, 4.0)?;
+        let clarity = Cascade::new(&[
+            eq::peaking_section(sample_rate, 3200.0, 2.5, 0.8)?,
+            eq::high_shelf_section(sample_rate, 10000.0, 2.0, 1.0)?,
+        ]);
+        Ok(Self {
+            rumble,
+            leveling,
+            sibilance,
+            clarity,
+        })
+    }
+
+    pub fn process(&mut self, samples: &[f64]) -> Vec<f64> {
+        samples
+            .iter()
+            .map(|&sample| {
+                let sample = self.rumble.push(sample);
+                let sample = self.leveling.push(sample);
+                let sample = self.sibilance.push(sample);
+                self.clarity.push(sample)
+            })
+            .collect()
+    }
 }
 
 fn validate<T: Copy + Into<f64>>(samples: &[T]) -> Result<()> {

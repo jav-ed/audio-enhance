@@ -1,7 +1,9 @@
 //! Linear-phase FIR design and filtering: ports of SciPy's `firwin2` (Hamming window)
 //! and of the centred part of a full convolution (`oaconvolve(x, taps)[delay:delay + n]`).
 
-use rustfft::{num_complex::Complex, FftPlanner};
+use std::sync::Arc;
+
+use rustfft::{num_complex::Complex, Fft, FftPlanner};
 
 use crate::error::{DspError, Result};
 
@@ -60,36 +62,95 @@ pub fn firwin2(
 /// Filter with a linear-phase FIR and compensate its delay: the output lines up with
 /// the input and has the same length.
 pub fn filter_zero_delay(samples: &[f64], taps: &[f64]) -> Vec<f64> {
-    let delay = (taps.len() - 1) / 2;
-    let fft_length = (4 * taps.len()).next_power_of_two();
-    let block = fft_length - taps.len() + 1;
-    let mut planner = FftPlanner::<f64>::new();
-    let forward = planner.plan_fft_forward(fft_length);
-    let inverse = planner.plan_fft_inverse(fft_length);
+    let mut filter = OverlapAdd::new(taps);
+    let delay = filter.delay();
+    let mut full = Vec::with_capacity(samples.len() + taps.len() - 1);
+    for chunk in samples.chunks(filter.block_len()) {
+        full.extend(filter.push(chunk));
+    }
+    full.extend(filter.tail());
+    full.copy_within(delay..delay + samples.len(), 0);
+    full.truncate(samples.len());
+    full
+}
 
-    let mut kernel: Vec<Complex<f64>> = taps.iter().map(|&t| Complex::new(t, 0.0)).collect();
-    kernel.resize(fft_length, Complex::new(0.0, 0.0));
-    forward.process(&mut kernel);
+/// Causal convolution blocks. Use `block_len` for alignment with `filter_zero_delay`;
+/// take the final tail and drop `delay` samples at each end for centered output.
+pub struct OverlapAdd {
+    forward: Arc<dyn Fft<f64>>,
+    inverse: Arc<dyn Fft<f64>>,
+    kernel: Vec<Complex<f64>>,
+    buffer: Vec<Complex<f64>>,
+    scratch: Vec<Complex<f64>>,
+    tail: Vec<f64>,
+}
 
-    // Overlap-add of the full convolution, then the centred slice.
-    let mut full = vec![0.0; samples.len() + taps.len() - 1];
-    let mut buffer = vec![Complex::new(0.0, 0.0); fft_length];
-    for start in (0..samples.len()).step_by(block) {
-        let chunk = &samples[start..(start + block).min(samples.len())];
-        buffer.fill(Complex::new(0.0, 0.0));
-        for (slot, &value) in buffer.iter_mut().zip(chunk) {
-            slot.re = value;
-        }
-        forward.process(&mut buffer);
-        for (bin, &weight) in buffer.iter_mut().zip(&kernel) {
-            *bin *= weight;
-        }
-        inverse.process(&mut buffer);
-        for (offset, bin) in buffer.iter().take(chunk.len() + taps.len() - 1).enumerate() {
-            full[start + offset] += bin.re / fft_length as f64;
+impl OverlapAdd {
+    pub fn new(taps: &[f64]) -> Self {
+        let length = (4 * taps.len()).next_power_of_two();
+        let mut planner = FftPlanner::<f64>::new();
+        let forward = planner.plan_fft_forward(length);
+        let inverse = planner.plan_fft_inverse(length);
+        let zero = Complex::new(0.0, 0.0);
+        let mut scratch = vec![
+            zero;
+            forward
+                .get_inplace_scratch_len()
+                .max(inverse.get_inplace_scratch_len())
+        ];
+        let mut kernel: Vec<_> = taps.iter().map(|&t| Complex::new(t, 0.0)).collect();
+        kernel.resize(length, zero);
+        forward.process_with_scratch(&mut kernel, &mut scratch);
+        Self {
+            forward,
+            inverse,
+            buffer: vec![zero; length],
+            kernel,
+            scratch,
+            tail: vec![0.0; taps.len() - 1],
         }
     }
-    full[delay..delay + samples.len()].to_vec()
+
+    pub fn block_len(&self) -> usize {
+        self.buffer.len() - self.tail.len()
+    }
+
+    pub fn delay(&self) -> usize {
+        self.tail.len() / 2
+    }
+
+    pub fn push(&mut self, chunk: &[f64]) -> Vec<f64> {
+        assert!(
+            chunk.len() <= self.block_len(),
+            "FIR block exceeds FFT length."
+        );
+        self.buffer.fill(Complex::new(0.0, 0.0));
+        for (slot, &value) in self.buffer.iter_mut().zip(chunk) {
+            slot.re = value;
+        }
+        self.forward
+            .process_with_scratch(&mut self.buffer, &mut self.scratch);
+        for (bin, &weight) in self.buffer.iter_mut().zip(&self.kernel) {
+            *bin *= weight;
+        }
+        self.inverse
+            .process_with_scratch(&mut self.buffer, &mut self.scratch);
+        let scale = self.buffer.len() as f64;
+        let mut out: Vec<_> = self.buffer[..chunk.len() + self.tail.len()]
+            .iter()
+            .map(|bin| bin.re / scale)
+            .collect();
+        for (sample, &tail) in out.iter_mut().zip(&self.tail) {
+            *sample = tail + *sample;
+        }
+        self.tail.copy_from_slice(&out[chunk.len()..]);
+        out.truncate(chunk.len());
+        out
+    }
+
+    pub fn tail(&self) -> &[f64] {
+        &self.tail
+    }
 }
 
 // np.interp: linear between points, held flat outside them.

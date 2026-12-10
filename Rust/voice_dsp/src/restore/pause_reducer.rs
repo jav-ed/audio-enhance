@@ -14,6 +14,16 @@ const LEVEL_WINDOW_SECONDS: f64 = 0.01;
 const HOLD_SECONDS: f64 = 0.15;
 const FADE_SECONDS: f64 = 0.02;
 
+/// Neighbors required around a tile for the three centered windows.
+pub fn context_samples(sample_rate: f64) -> (usize, usize) {
+    [LEVEL_WINDOW_SECONDS, HOLD_SECONDS, FADE_SECONDS]
+        .into_iter()
+        .map(|seconds| (seconds * sample_rate).round() as usize)
+        .fold((0, 0), |(left, right), size| {
+            (left + size / 2, right + size - size / 2 - 1)
+        })
+}
+
 pub fn reduce_pauses(samples: &[f64], sample_rate: f64, depth_db: f64) -> Result<Vec<f64>> {
     let window = |seconds: f64| (seconds * sample_rate).round() as usize;
     let power: Vec<f64> = samples.iter().map(|x| x * x).collect();
@@ -50,7 +60,9 @@ mod tests {
         let mut state: u64 = 4;
         let mut samples: Vec<f64> = (0..48_000)
             .map(|i| {
-                state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 let noise = (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5;
                 noise * 10f64.powf(-3.0 * (4_799 - i % 4_800) as f64 / 4_800.0)
             })
