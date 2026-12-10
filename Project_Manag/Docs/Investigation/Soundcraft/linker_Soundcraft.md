@@ -4,7 +4,7 @@ Everything about evaluating and using `storytold/soundcraft` as a secondary, opt
 backend (`--chain soundcraft`; `--filter-backend soundcraft` until 2026-12-05). Split from one growing file (2026-10-22) because the
 tool survey, what we actually did with it, and community research are genuinely separate
 questions that will each keep growing. How to drive `soundcraft-cli` in general (commands,
-plugins, traps) is in the `Artcraft` skill; these pages hold only this project's findings.
+plugins, traps) is in the `artcraft` skill; these pages hold only this project's findings.
 
 ## Docs
 

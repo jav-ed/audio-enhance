@@ -8,7 +8,7 @@ Where the `soundcraft-cli` binary comes from, and how to update it. The CLI's `-
 - **Binaries:** `~/.local/bin/soundcraft-cli` (used here) and `~/.local/bin/soundcraft` (desktop app, for manual listening only). Both are real files copied in by the installer, not symlinks.
 - **Source:** the managed clone `Repos/soundcraft/` inside `artcraft`. Read it, for example `crates/dsp/src/plugins/` for plugin parameters, but never change it: every update resets it hard. This project's old `Repos/soundcraft` checkout is gone.
 - **Not** the ArtCraft Launcher. Its AppImages trail upstream `main`; the reasons are in `artcraft`'s `Project_Manag/Docs/Decisions/source_Over_AppImage.md`.
-- **Driving it headlessly:** the `Artcraft` skill, installed in this repository too, has a `SoundCraft/` folder with the one-call `run` workflow, the voice plugins and the traps. It is developed in `artcraft`: a finding about the tool in general goes there and is promoted, never edited into this repository's copy, which the next sync overwrites. This project's own integration and findings stay in `Investigation/Soundcraft/`.
+- **Driving it headlessly:** the `artcraft` skill, installed in this repository too, has a `SoundCraft/` folder with the one-call `run` workflow, the voice plugins and the traps. It is developed in `artcraft`: a finding about the tool in general goes there and is promoted, never edited into this repository's copy, which the next sync overwrites. This project's own integration and findings stay in `Investigation/Soundcraft/`.
 
 ## Updating
 
