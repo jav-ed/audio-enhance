@@ -1,4 +1,4 @@
-//! Pause reducer: lowers the pauses by `depth_db`, after the denoiser and tone match.
+//! Pause reducer: lowers the pauses by `depth_db`, after tone matching and the rumble cut.
 //! It follows the voice's level with soft edges and holds 75 ms before and after
 //! every word, so word endings and breaths stay. Offline, so the hold also reaches
 //! back before each word starts.

@@ -10,16 +10,16 @@ It is made for speech. It is **not** for singing or Quran recitation: its noise 
 
 Hear it on the docs site: [two takes with street traffic, an air conditioner, rain and mains hum mixed in, before and after `--denoise`](https://audio-enhance.javedab.com/docs/guides/listen), switching at the same moment and the same loudness. The full docs are at [audio-enhance.javedab.com](https://audio-enhance.javedab.com).
 
-One take of 31 seconds, recorded at home with a USB microphone, measured in four versions:
+One take of 31 seconds, recorded at home with a USB microphone, measured with `audio-enhance analyze` in version 0.2.1.
 
 | Version | Command | Loudness | Noise in the pauses |
 | --- | --- | --- | --- |
-| as recorded | | -14.7 LUFS, peaks over 0 dB | -41 dB |
-| denoised | `audio-enhance take.wav --denoise` | -16.3 LUFS, -1.0 dBTP | -55 dB |
-| denoised, fast model | `audio-enhance take.wav --denoise --fast` | -16.2 LUFS, -1.0 dBTP | -54 dB |
-| voice chain only | `audio-enhance take.wav --no-denoise` | -16.2 LUFS, -1.0 dBTP | -37 dB |
+| as recorded | | -14.7 LUFS, peaks over 0 dB | -41.2 dB |
+| denoised | `audio-enhance take.wav --denoise` | -16.2 LUFS, -1.02 dBTP | -55.9 dB |
+| denoised, fast model | `audio-enhance take.wav --denoise --fast` | -16.2 LUFS, -1.02 dBTP | -54.5 dB |
+| voice chain only | `audio-enhance take.wav --no-denoise` | -16.1 LUFS, -1.02 dBTP | -37.9 dB |
 
-The pause figure is how loud the room is between words, relative to full scale: lower is cleaner.
+The pause figure compares quiet 400 ms windows with the median level of the take. Lower numbers mean quieter pauses.
 
 ## What it does
 
@@ -28,10 +28,11 @@ With `--denoise`, in this order:
 1. Levels the take to -23 LUFS, the level the noise model works at.
 2. Removes noise with DPDFNet-8 (or the smaller DPDFNet-2 with `--fast`, 2 to 3 times faster), at most 18 dB.
 3. Gives the voice its own tone back: the model dulls it above about 600 Hz, so the take's spectrum before the model is matched again.
-4. Lowers the pauses by 10 dB.
-5. A speech chain: a 70 Hz rumble cut, a compressor, a de-esser, presence and air, then -16 LUFS with a -1 dBTP true-peak ceiling (`--target-lufs -14` for louder).
+4. Cuts low rumble at 70 Hz so it does not interfere with pause detection.
+5. Lowers pauses by up to 10 dB.
+6. Applies gentle compression and de-essing, adds presence and air, then aims for -16 LUFS with a -1 dBTP true-peak ceiling (`--target-lufs -14` for louder).
 
-`--no-denoise` runs step 5 only. Every value and the reason for it are in the [docs](Project_Manag/Docs/doc_Start.md), including what was tried and rejected.
+`--no-denoise` runs steps 1, 4 and 6. Every value and the reason for it are in the [docs](Project_Manag/Docs/doc_Start.md), including what was tried and rejected.
 
 ## Install
 

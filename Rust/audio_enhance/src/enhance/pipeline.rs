@@ -1,9 +1,9 @@
 //! The voice chain on one mono take: level, then optionally DPDFNet with tone match
-//! and the pause reducer, then chain E without its mud cut. The order and every value
+//! then the Natural voice chain. The order and every value
 //! are the `voice_dsp` library's; see its `lib.rs`.
 
 use voice_dsp::denoise::{segments_for, Denoiser, Model, WARM_UP_SECONDS};
-use voice_dsp::restore::{pause_reducer, tone_match};
+use voice_dsp::restore::tone_match;
 use voice_dsp::voice_chain::{self, CEILING_DBTP, DENOISE_ATTENUATION_LIMIT_DB};
 
 use crate::error::{Error, Result};
@@ -52,12 +52,12 @@ impl Pipeline {
             )?;
             let denoised: Vec<f64> = denoised.into_iter().map(|x| x as f64).collect();
             // DPDFNet dulls the voice above 600 Hz; tone match gives the take its own
-            // spectrum back, then the pauses go 10 dB down.
+            // spectrum back before rumble and pause processing.
             working = tone_match::tone_match(&working, &denoised, rate)?;
-            working = pause_reducer::reduce_pauses(&working, rate, pause_reducer::DEPTH_DB)?;
         }
         Ok(voice_chain::apply_voice_chain(
-            &working,
+            working,
+            self.denoises(),
             rate,
             self.target_lufs,
             CEILING_DBTP,

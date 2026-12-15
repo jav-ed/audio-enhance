@@ -2,7 +2,9 @@
 
 The voice chain moves from DeepFilterNet 3 to DPDFNet-8, with two new stages that keep the voice's own tone and clean the pauses, and chain E loses its mud cut. Decided by the owner's listening test on 2026-12-05. Built in the Rust library `Rust/voice_dsp/` on 2026-12-05 and checked against the approved render ([Parity](../Investigation/Rust_Port/parity.md)); since the same day it is what `audio-enhance --denoise` runs, in the Rust CLI that replaced the Python one. The measurements are in [Model comparison](../Investigation/Noise_Model/model_Comparison.md).
 
-## The chain
+## The chain chosen on 2026-12-05
+
+The settings and measurements below describe the original switch. [Natural](natural.md) superseded the filter order and compressor settings on 2026-12-15.
 
 1. Level to -23 LUFS (as before).
 2. **DPDFNet-8** (`dpdfnet8_48khz_hr`, Ceva, Apache-2.0), attenuation capped at 18 dB. It replaces DeepFilterNet 3.

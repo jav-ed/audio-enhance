@@ -9,6 +9,8 @@
 - [Test page](Test_Page/index.html) exercises the API without a UI framework.
 - [Third-party notices](Third_Party_Notices.md) accompany the generated assets.
 
+The Natural chain cuts rumble after tone matching. Each aligned sample, including the final filter tail, passes through the same 70 Hz filter once. The pause reducer reads overlapping windows from that result. The shared compressor, de-esser and EQ then process the centre of each window in order.
+
 ## Local build
 
 Use Bun, Python 3, Brotli, Rust with the `wasm32-unknown-unknown` target, and `wasm-bindgen-cli 0.2.129`. Put the two approved models from [Ceva's pinned release](https://huggingface.co/Ceva-IP/DPDFNet/tree/dd6818d00f50c836fed43a6243ebe49116de5964/onnx) under the CLI's installed model directory, or set `AUDIO_ENHANCE_MODELS` to a directory holding those same files. The build checks both digests. The generated runtime, assets, license texts and byte counts live in `Browser/Generated/`.

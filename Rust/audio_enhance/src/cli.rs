@@ -11,11 +11,11 @@ pub const NAME: &str = "audio-enhance";
 
 const PROCESSING_HELP: &str = "\
 The voice chain sets one working level (-23 LUFS). With --denoise it removes
-background noise with DPDFNet-8 (capped at 18 dB; --fast uses the 3 times faster
-DPDFNet-2), restores the voice's own tone and lowers the pauses by 10 dB. It then
-cuts rumble, levels gently, tames sibilance, adds presence and air, and delivers
-at -16 LUFS with a -1 dBTP true-peak ceiling. Choose --denoise or --no-denoise;
-one is required.";
+background noise with DPDFNet-8 (up to 18 dB) and restores the voice's tone.
+--fast uses DPDFNet-2. Both modes cut rumble at 70 Hz. With --denoise the tool
+then lowers pauses by up to 10 dB. Gentle compression, de-essing, presence and
+air follow. Delivery targets -16 LUFS with a -1 dBTP true-peak ceiling.
+Choose --denoise or --no-denoise. One is required.";
 
 const VIDEO_HELP: &str = "\
 Video frames are copied without re-encoding. VFR (variable frame rate) input is

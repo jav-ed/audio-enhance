@@ -13,7 +13,7 @@ This file records the implemented contracts that should remain stable across aud
 
 - Shared processing operates on mono f32 samples.
 - All enhanced output is mono.
-- One chain, the voice chain: one working level (-23 LUFS); with `--denoise`, DPDFNet capped at 18 dB, tone match and the pause reducer; then high-pass, compression, de-esser, presence and air EQ, -16 LUFS and a -1 dBTP true-peak limit. Chosen by listening on 2026-12-05, see [Noise model decision](noise_Model.md).
+- One [Natural voice chain](natural.md). Level first, then optionally denoise and match the tone. Cut rumble before detecting pauses. Only denoised takes receive pause reduction. Compression, de-essing, EQ and delivery are common to both modes.
 - Stereo input is mixed to mono by averaging the channels, for WAV and video alike. FFmpeg's `-ac 1` is not used: it sums at -3 dB each, which made dual-mono camera audio 3 dB hotter. Decided 2026-12-05.
 - The high-pass is a rumble cut only: its stated cutoff is the -3 dB point, and nothing above about 120 Hz is touched, because the chest of the voice (warmth) lives there. A test checks the response. Decided 2026-12-04 after the earlier design was found cutting up to ~200 Hz.
 - Denoising needs 48 kHz. A video's audio is decoded at 48 kHz for it (it is re-encoded anyway); a WAV at another rate fails with the command to convert it, instead of being resampled silently.

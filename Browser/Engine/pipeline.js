@@ -79,15 +79,16 @@ async function denoiseAndMeasure(dir, working, loudest, dsp, runtime, options, r
   return { cleaned, filter: scan.finish(), model: model.name, threads: model.threads, modelSource: model.source };
 }
 
-async function toneMatch(dir, cleaned, filter) {
+async function restoreAndCutRumble(dir, cleaned, filter) {
   const toned = await openPcm(dir, "tone.pcm", Float64Array);
   try {
-    const delay = filter.delay();
     forBlocks(cleaned.length, filter.block_len(), (start, count) => {
-      const causal = filter.push(cleaned.read(start, count));
-      toned.append(causal.subarray(Math.max(0, delay - start)));
+      toned.append(filter.push(cleaned.read(start, count)));
     });
-    toned.append(filter.tail().subarray(0, cleaned.length - toned.length));
+    toned.append(filter.tail());
+    if (toned.length !== cleaned.length) {
+      throw new Error(`Tone restoration wrote ${toned.length} samples, expected ${cleaned.length}. Check FIR delay compensation.`);
+    }
     return toned;
   } finally {
     filter.free();
@@ -177,7 +178,7 @@ export async function render(file, id, options, assets, report) {
     await denoiseAndMeasure(dir, working, loudest, dsp, runtime, options, report);
   const denoised = performance.now();
   report("restoring", { threads, model, backend });
-  const toned = await toneMatch(dir, cleaned, filter);
+  const toned = await restoreAndCutRumble(dir, cleaned, filter);
   const { output, deliveryLufs } = await applyDynamics(dir, toned, dsp);
   report("exporting", { threads, model, backend });
   const wav = await deliver(dir, output, deliveryLufs, dsp);

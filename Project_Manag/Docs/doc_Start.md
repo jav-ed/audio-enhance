@@ -2,7 +2,7 @@
 
 *This `doc_Start.md` is the docs entry point, structured so an agent can quickly decide what to read and what to skip. It opens with a short summary of the repo and key entry-point files, then routes to each topic area through labeled links. Open a linker only when the task calls for it; the labels are written to make that decision possible without clicking.*
 
-Audio Enhancement is a Rust CLI, `audio-enhance`, for batch-processing speech in WAV recordings and video files, plus measuring results (`analyze`) and listening pages (`compare`). Both media paths share one mono voice chain: DPDFNet noise removal with the voice's tone restored, then chain E. It replaced the Python CLI on 2026-12-05; that code is in git history.
+Audio Enhancement is a Rust CLI, `audio-enhance`, for batch-processing speech in WAV recordings and video files, plus measuring results (`analyze`) and listening pages (`compare`). Both media paths share one mono voice chain: Natural, with optional DPDFNet noise removal and tone restoration. Audio_Enhance_Docs owns the public site and uses the browser engine built here. It replaced the Python CLI on 2026-12-05; that code is in git history.
 
 Entry points:
 
@@ -13,9 +13,10 @@ Entry points:
 
 ## Docs
 
+- [Repository responsibilities](Descr/responsibility.md): which changes also need a browser build, public docs or new listening examples.
 - [CLI architecture, shared pipeline, and media adapters](Architecture/linker_Architecture.md): the Rust CLI's module ownership, and how single-file detection and explicit audio/video batches converge on one normalized signal-processing core, including module ownership and output flow, plus the `analyze` command that measures files against the voice-workflow goal and the `compare` command that builds a listening page with waveforms.
 - [Project scope, supported media, and what voice enhancement means](Descr/linker_Descr.md): supported WAV and video inputs, batch boundaries, output formats, where the code lives, and the grounded definition of "enhance the voice" the DSP investigation works against.
-- [Decisions](Decisions/linker_Decisions.md): the settled choices and their reasons: the processing, safety and tooling policy (explicit input type and denoising choice, output safety, one chain, speech only and never recitation) and the noise model (DPDFNet-8 with tone match and pause reducer, `--fast` with DPDFNet-2).
+- [Decisions](Decisions/linker_Decisions.md): Natural (2026-12-15), the earlier choices and their reasons: the processing, safety and tooling policy (explicit input type and denoising choice, output safety, one chain, speech only and never recitation) and the noise model (DPDFNet-8 with tone match and pause reducer, `--fast` with DPDFNet-2).
 - [Brand](Brand/linker_Brand.md): how the project speaks: the voice file with the rules for the CLI's help, its error messages, the comparison page and these docs. Read it before writing any text a person reads.
 - [Install, update and command usage](Setup/linker_Setup.md): installing and updating the Rust CLI with `install.sh` (versioned copies, symlink, checksummed models, man pages, completion), video system tools, recording and export settings, the commands with examples, and where `soundcraft-cli` for evaluations comes from.
 - [DSP quality investigation and voice workflow](Investigation/linker_Investigation.md): whether the first, Python chain was good, and what SoundCraft and Pedalboard offer as alternatives. It ends in the 2026-12-04 voice workflow: the goal with pass lines, a diagnosis of our recording, options, a recommended chain, a five-candidate scorecard, and bugs found in the default chain. Also the 2026-12-05 Rust port: parity with the approved chain, the DPDFNet-8 benchmark (cores and GPU), and the runtime options for an Android app. And the 2026-12-05 noise model test: DeepFilterNet 3 against DPDFNet on our takes, with the recommendation, and the 2026-12-07 recitation test that showed the chain is for speech only.

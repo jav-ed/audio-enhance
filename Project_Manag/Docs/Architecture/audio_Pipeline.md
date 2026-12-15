@@ -21,16 +21,17 @@ All media becomes mono f32 at the file's sample rate before processing:
 
 ## The voice chain
 
-`voice_dsp` holds every value with its reason (`voice_chain.rs`, `denoise.rs`, `restore/`). Chosen by listening on 2026-12-05, see [Noise model decision](../Decisions/noise_Model.md):
+`voice_dsp` holds every value with its reason (`voice_chain.rs`, `denoise.rs`, `restore/`). The [Natural decision](../Decisions/natural.md) records the listening comparison and why the rumble cut comes before pause detection.
 
 1. Working level: -23 LUFS, so each threshold below means the same for a quiet or a hot take.
 2. With `--denoise`: DPDFNet-8 (`--fast`: DPDFNet-2) through `hushmic-denoiser` on ONNX Runtime, attenuation capped at 18 dB. A take of 2 minutes or more runs as 2 parallel segments with 30 s of warm-up each.
-3. With `--denoise`: tone match (DPDFNet dulls the voice above 600 Hz; the take gets its own spectrum back, ±8 dB at most), then the pause reducer (pauses 10 dB down).
-4. Butterworth high-pass, order 2, 70 Hz: rumble only.
-5. Compressor: -24 dB threshold, 2.5:1, 10 dB knee, 12 ms attack, 120 ms release.
-6. De-esser: 4.5 to 8.5 kHz, -36 dB threshold, 4:1.
-7. Presence 3.2 kHz +2.5 dB (Q 0.8) and an air shelf at 10 kHz +2 dB.
-8. Delivery: -16 LUFS (`--target-lufs` changes it), then a true-peak limiter to -1 dBTP that detects peaks on the 4x oversampled signal.
+3. With `--denoise`, match the tone back towards the original, up to 8 dB either way.
+4. Cut rumble with a second-order Butterworth high-pass at 70 Hz in both modes.
+5. With `--denoise`, reduce pauses by up to 10 dB.
+6. Compress above -22 dB at 2:1, with a 10 dB knee, 12 ms attack and 120 ms release per dB of gain change.
+7. De-esser: 4.5 to 8.5 kHz, -36 dB threshold, 4:1.
+8. Presence 3.2 kHz +2.5 dB (Q 0.8) and an air shelf at 10 kHz +2 dB.
+9. Delivery: -16 LUFS (`--target-lufs` changes it), then a true-peak limiter to -1 dBTP that detects peaks on the 4x oversampled signal.
 
 DPDFNet runs at 48 kHz only. A video is decoded straight at 48 kHz when denoising, because its audio is re-encoded anyway. A WAV at another rate fails with the FFmpeg command to convert it.
 

@@ -2,7 +2,7 @@
 //!
 //! Runs the voice chain on one WAV file and prints each step's time as JSON to
 //! stderr, for comparing against the Python renders (quality and speed). With
-//! `--denoise`, DPDFNet-8 runs, then tone match and the pause reducer.
+//! `--denoise`, DPDFNet-8 runs, then tone match and the Natural chain.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -53,17 +53,17 @@ fn run() -> Result<(), DspError> {
         let start = Instant::now();
         let denoised: Vec<f64> = denoised.into_iter().map(|x| x as f64).collect();
         working = restore::tone_match::tone_match(&working, &denoised, rate)?;
-        working = restore::pause_reducer::reduce_pauses(
-            &working,
-            rate,
-            restore::pause_reducer::DEPTH_DB,
-        )?;
         timed("restore", start);
     }
 
     let start = Instant::now();
-    let samples =
-        voice_chain::apply_voice_chain(&working, rate, arguments.target_lufs, CEILING_DBTP)?;
+    let samples = voice_chain::apply_voice_chain(
+        working,
+        arguments.model.is_some(),
+        rate,
+        arguments.target_lufs,
+        CEILING_DBTP,
+    )?;
     timed("chain", start);
 
     let start = Instant::now();

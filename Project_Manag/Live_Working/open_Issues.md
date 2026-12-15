@@ -4,7 +4,7 @@ This file tracks verified work that remains. Completed items belong in the ownin
 
 ## Listening checks (2026-12-05)
 
-The Rust CLI replaced the Python one on 2026-12-05 (`Docs/Architecture/audio_Pipeline.md`). Its default output on the Lvl_0 take is byte-identical to the Rust render checked against the approved Python chain (53 dB below the signal, `Docs/Investigation/Rust_Port/parity.md`). The owner listened to it and to `--fast` on 2026-12-05 and heard no big difference between them.
+The Rust CLI replaced the Python one on 2026-12-05 (`Docs/Architecture/audio_Pipeline.md`). The original 0.2.0 output on the Lvl_0 take was byte-identical to the Rust render checked against the approved Python chain (53 dB below the signal, `Docs/Investigation/Rust_Port/parity.md`). The owner listened to it and to `--fast` on 2026-12-05 and heard no big difference between them.
 
 - **Long takes:** from 2 minutes on, DPDFNet runs as 2 parallel segments with 30 s of warm-up; listen once to a long take around its middle, where the segments join.
 - **Delivery loudness:** -16 LUFS or -14 LUFS for social media is still open. Upload one take unlisted to YouTube and read "Stats for nerds", content loudness; `--target-lufs -14` switches without a code change.

@@ -1,5 +1,7 @@
 use voice_dsp::{
     denoise_plan::{self, SAMPLE_RATE, WARM_UP_SECONDS},
+    filters::sos::Cascade,
+    voice_chain::rumble_filter,
     restore::{pause_reducer, speech, tone_match},
     spectral::{fir::OverlapAdd, welch::WelchScan},
 };
@@ -82,37 +84,54 @@ impl ToneScan {
         let after = self.after.finish().map_err(|e| e.to_string())?;
         let taps =
             tone_match::taps_for_spectra(&before, &after, RATE).map_err(|e| e.to_string())?;
-        Ok(ToneFilter(OverlapAdd::new(&taps)))
+        let tone = OverlapAdd::new(&taps);
+        Ok(ToneFilter {
+            delay_left: tone.delay(),
+            tone,
+            rumble: rumble_filter(RATE).map_err(|e| e.to_string())?,
+        })
     }
 }
 
 #[wasm_bindgen]
-pub struct ToneFilter(OverlapAdd);
+pub struct ToneFilter {
+    tone: OverlapAdd,
+    delay_left: usize,
+    rumble: Cascade,
+}
+
+impl ToneFilter {
+    // Drop the FIR delay first. Each sample must pass the same high-pass state
+    // exactly once, before the pause reducer reads overlapping tiles.
+    fn aligned(&mut self, data: &[f64]) -> Vec<f64> {
+        let skip = self.delay_left.min(data.len());
+        self.delay_left -= skip;
+        data[skip..].iter().map(|&x| self.rumble.push(x)).collect()
+    }
+}
 
 #[wasm_bindgen]
 impl ToneFilter {
-    pub fn delay(&self) -> usize {
-        self.0.delay()
-    }
-
     pub fn block_len(&self) -> usize {
-        self.0.block_len()
+        self.tone.block_len()
     }
 
     pub fn push(&mut self, samples: &[f32]) -> Result<Vec<f64>, String> {
-        if samples.len() > self.0.block_len() {
+        if samples.len() > self.tone.block_len() {
             return Err(format!(
                 "Tone match received {} samples, maximum is {}.",
                 samples.len(),
-                self.0.block_len()
+                self.tone.block_len()
             ));
         }
         let samples: Vec<_> = samples.iter().map(|&x| f64::from(x)).collect();
-        Ok(self.0.push(&samples))
+        let causal = self.tone.push(&samples);
+        Ok(self.aligned(&causal))
     }
 
-    pub fn tail(&self) -> Vec<f64> {
-        self.0.tail().to_vec()
+    pub fn tail(&mut self) -> Vec<f64> {
+        let tail = self.tone.tail()[..self.tone.delay()].to_vec();
+        self.aligned(&tail)
     }
 }
 

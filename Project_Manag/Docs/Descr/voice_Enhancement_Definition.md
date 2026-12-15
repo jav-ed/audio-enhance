@@ -132,7 +132,9 @@ And, separate from any of the software: their biggest likely win was recording e
 a separate track, and a less echoey room. Worth remembering before assuming more DSP is the
 answer to a mediocre source recording.
 
-## Filter overview: what we have, what we are missing
+## Filter overview at the time of the Python investigation
+
+The table below predates the Rust port. For the shipped stages and current settings see the [audio pipeline](../Architecture/audio_Pipeline.md) and [Natural decision](../Decisions/natural.md).
 
 | Stage | Status here | Notes |
 |---|---|---|

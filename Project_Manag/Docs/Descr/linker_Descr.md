@@ -6,10 +6,10 @@ investigation's own findings live; that is `Investigation/`.
 
 ## Docs
 
+- [Repository responsibilities](responsibility.md): ownership of the voice chain, browser engine, public site and listening examples.
 - [Project scope and supported media](project_Overview.md): supported WAV and video inputs,
   batch boundaries, output formats, and the separation between production code and historical
   experiments.
 - [Voice enhancement definition](voice_Enhancement_Definition.md): what "enhance the voice"
   breaks down into, grounded in published audio-engineering practice and two directly relevant
-  open-source projects (CrispVoice, podcast-audio-lab), plus a scannable table of which stages
-  this project has, is missing, and where. Read this before picking filters or models.
+  open-source projects (CrispVoice, podcast-audio-lab), plus a table of the stages considered during the Python investigation. Read this before picking filters or models.
